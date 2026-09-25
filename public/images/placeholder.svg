@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+  <rect width="400" height="300" fill="#eef1f5"/>
+  <g fill="none" stroke="#c3ccd6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 95l-40 25 20 35 25-15v70h110v-70l25 15 20-35-40-25-25 15h-50z"/>
+  </g>
+  <text x="200" y="255" font-family="Segoe UI, Arial, sans-serif" font-size="20" fill="#8b98a6" text-anchor="middle">Toko Sinar Jaya</text>
+</svg>

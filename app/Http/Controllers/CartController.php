@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\CartService;
+use Illuminate\Http\Request;
+
+class CartController extends Controller
+{
+    public function __construct(protected CartService $cart)
+    {
+    }
+
+    public function index()
+    {
+        return view('cart.index', [
+            'items' => $this->cart->items(),
+            'total' => $this->cart->total(),
+        ]);
+    }
+
+    public function add(Request $request)
+    {
+        $validated = $request->validate([
+            'variant_id' => ['required', 'integer', 'exists:product_variants,id'],
+            'qty' => ['required', 'integer', 'min:1', 'max:99'],
+        ]);
+
+        try {
+            $this->cart->add((int) $validated['variant_id'], (int) $validated['qty']);
+
+            return redirect()->route('cart.index')->with('success', 'Produk ditambahkan ke keranjang.');
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function update(Request $request, int $variantId)
+    {
+        $validated = $request->validate([
+            'qty' => ['required', 'integer', 'min:0', 'max:99'],
+        ]);
+
+        $this->cart->update($variantId, (int) $validated['qty']);
+
+        return back()->with('success', 'Keranjang diperbarui.');
+    }
+
+    public function destroy(int $variantId)
+    {
+        $this->cart->remove($variantId);
+
+        return back()->with('success', 'Produk dihapus dari keranjang.');
+    }
+}

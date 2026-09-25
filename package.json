@@ -1,0 +1,17 @@
+{
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "setup": "sh ./scripts/setup.sh",
+        "dev": "sh ./scripts/start.sh",
+        "start": "sh ./scripts/start.sh",
+        "train": "sh ./scripts/train.sh",
+        "dev:assets": "vite",
+        "build": "vite build"
+    },
+    "devDependencies": {
+        "axios": "^1.6.4",
+        "laravel-vite-plugin": "^1.0.0",
+        "vite": "^5.0.0"
+    }
+}
