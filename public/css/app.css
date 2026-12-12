@@ -1570,3 +1570,82 @@ a.brand-pill:hover { background: var(--green); color: #f7f5ec; border-color: var
 @media (max-width: 640px) {
     .color-option small { display: none; }
 }
+
+/* ==========================================================================
+   Tambah ke keranjang tanpa pindah halaman (lembar pilih varian + toast)
+   ========================================================================== */
+body.sheet-open { overflow: hidden; }
+
+.sheet { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; }
+.sheet[hidden] { display: none; }
+.sheet-backdrop { position: absolute; inset: 0; background: rgba(34, 54, 42, .42); }
+.sheet-panel {
+    position: relative;
+    width: min(520px, 100%);
+    max-height: 88vh;
+    overflow-y: auto;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+    box-shadow: var(--shadow-soft);
+    padding: 1.1rem 1.15rem 1.4rem;
+    animation: sheet-in .18s ease-out;
+}
+@keyframes sheet-in { from { transform: translateY(18px); opacity: .6; } to { transform: none; opacity: 1; } }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.sheet-head h3 { margin: .15rem 0 0; font-family: var(--serif); font-weight: 500; font-size: 1.15rem; }
+.sheet-close {
+    border: 1px solid var(--line);
+    background: var(--cream);
+    color: var(--ink);
+    width: 32px;
+    height: 32px;
+    border-radius: 3px;
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.sheet-body { margin-top: .6rem; }
+.sheet-body .btn-block { margin-top: .6rem; }
+
+.color-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    border: 1px solid var(--line);
+    background: var(--cream);
+    color: var(--ink);
+    border-radius: 3px;
+    padding: .42rem .6rem;
+    font-size: .8rem;
+    font-family: var(--sans);
+    cursor: pointer;
+}
+.color-chip.is-active { border-color: var(--green); background: var(--green-tint); box-shadow: 0 0 0 1px var(--green) inset; }
+.color-chip.is-out { opacity: .45; cursor: not-allowed; }
+.chip-row { display: flex; flex-wrap: wrap; gap: .45rem; }
+
+.toast-wrap { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); z-index: 120; display: grid; gap: .5rem; width: min(420px, calc(100% - 2rem)); }
+.toast {
+    background: var(--green-deep);
+    color: #f7f5ec;
+    border-radius: 4px;
+    padding: .7rem .9rem;
+    font-size: .84rem;
+    box-shadow: var(--shadow-soft);
+    transition: opacity .3s ease, transform .3s ease;
+}
+.toast-error { background: var(--red); }
+.toast.is-leaving { opacity: 0; transform: translateY(6px); }
+
+.quick-add:disabled { opacity: .4; cursor: not-allowed; }
+
+.address-card { border: 1px solid var(--line-soft); border-radius: var(--radius); padding: .8rem .9rem; margin-top: .8rem; background: var(--cream); }
+.address-card-head { display: flex; align-items: center; gap: .5rem; }
+.address-card p { margin: .35rem 0 0; }
+.address-card-actions { display: flex; gap: .9rem; margin-top: .5rem; }
+
+.address-new { margin-top: 1rem; border: 1px dashed var(--line); border-radius: var(--radius); padding: .2rem .9rem .9rem; }
+.address-new > summary { cursor: pointer; font-size: .8rem; font-weight: 700; letter-spacing: .04em; padding: .7rem 0; color: var(--green); }
+.address-new[open] > summary { border-bottom: 1px solid var(--line-soft); margin-bottom: .2rem; }

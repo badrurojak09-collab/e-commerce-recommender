@@ -43,7 +43,7 @@
 
             <a class="tool-link" href="{{ route('cart.index') }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16l-1.4 11.2a2 2 0 0 1-2 1.8H7.4a2 2 0 0 1-2-1.8Z"/><path d="M8.5 7V6a3.5 3.5 0 0 1 7 0v1"/></svg>
-                Keranjang <span class="cart-count">{{ $cartCount }}</span>
+                Keranjang <span class="cart-count" data-cart-count>{{ $cartCount }}</span>
             </a>
 
             @auth
@@ -117,6 +117,8 @@
         </div>
     </div>
 </footer>
+
+@include('partials.cart-sheet')
 
 <script src="/js/app.js" defer></script>
 @yield('scripts')

@@ -6,17 +6,46 @@
     <div class="container">
         <div class="page-head">
             <h1>Checkout</h1>
-            <p class="muted">Periksa kembali pesanan Anda sebelum dikonfirmasi.</p>
+            <p class="muted">Pilih alamat pengiriman, lalu periksa kembali pesanan Anda.</p>
         </div>
 
         <div class="cart-layout">
             <form method="post" action="{{ route('checkout.store') }}" class="card form-card">
                 @csrf
                 <h2>Alamat Pengiriman</h2>
-                <label class="field-label" for="shipping_address">Alamat lengkap</label>
-                <textarea class="input" id="shipping_address" name="shipping_address" rows="4" required
-                          placeholder="Nama jalan, nomor rumah, kecamatan, kota">{{ old('shipping_address', $defaultAddress) }}</textarea>
-                @error('shipping_address')<p class="field-error">{{ $message }}</p>@enderror
+
+                @if($addresses->isNotEmpty())
+                    <label class="field-label" for="address_id">Alamat tersimpan</label>
+                    <select class="input" id="address_id" name="address_id" data-address-select>
+                        @foreach($addresses as $address)
+                            <option value="{{ $address->id }}" @selected(old('address_id', $addresses->first()->id) == $address->id)>
+                                {{ $address->label }} — {{ $address->recipient_name }}, {{ $address->city ?: $address->address }}
+                                {{ $address->is_default ? '(utama)' : '' }}
+                            </option>
+                        @endforeach
+                        <option value="" @selected(old('address_id') === '')>+ Kirim ke alamat baru</option>
+                    </select>
+
+                    <details class="address-new" @if(old('address_id') === '') open @endif>
+                        <summary>Isi alamat baru</summary>
+                        @include('partials.address-fields', [
+                            'values' => [
+                                'recipient_name' => auth()->user()->name,
+                                'phone' => auth()->user()->phone,
+                            ],
+                        ])
+                        <p class="muted small">Alamat baru otomatis disimpan di profil Anda.</p>
+                    </details>
+                @else
+                    <p class="muted small">Belum ada alamat tersimpan. Isi alamat di bawah ini.</p>
+                    @include('partials.address-fields', [
+                        'values' => [
+                            'recipient_name' => auth()->user()->name,
+                            'phone' => auth()->user()->phone,
+                            'address' => $defaultAddress,
+                        ],
+                    ])
+                @endif
 
                 <h2 class="mt-2">Metode Pembayaran</h2>
                 <p class="muted">Pembayaran dilakukan langsung di toko / transfer manual (tanpa payment gateway).</p>

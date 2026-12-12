@@ -10,7 +10,12 @@ class ProfileController extends Controller
 {
     public function edit()
     {
-        return view('profile.edit', ['user' => auth()->user()]);
+        $user = auth()->user();
+
+        return view('profile.edit', [
+            'user' => $user,
+            'addresses' => $user->addresses()->orderByDesc('is_default')->latest()->get(),
+        ]);
     }
 
     public function update(Request $request)
@@ -27,7 +32,7 @@ class ProfileController extends Controller
 
         $user->name = $validated['name'];
         $user->phone = $validated['phone'];
-        $user->address = $validated['address'];
+        $user->address = $validated['address'] ?? $user->address;
         $user->child_school_level = $validated['child_school_level'];
 
         if (!empty($validated['password'])) {

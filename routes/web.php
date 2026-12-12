@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\RecommendationController as AdminRecommendationCo
 use App\Http\Controllers\Admin\RoleController as AdminRoleController;
 use App\Http\Controllers\Admin\StockController as AdminStockController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\AddressController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CartController;
@@ -41,6 +42,7 @@ Route::middleware('guest')->group(function () {
 // Toko (publik)
 Route::get('/', HomeController::class)->name('home');
 Route::get('/produk', [CatalogController::class, 'index'])->name('products.index');
+Route::get('/produk/{slug}/varian', [StoreProductController::class, 'variants'])->name('products.variants');
 Route::get('/produk/{slug}', [StoreProductController::class, 'show'])->name('products.show');
 
 // Konsumen (login)
@@ -49,6 +51,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+
+    Route::post('/alamat', [AddressController::class, 'store'])->name('addresses.store');
+    Route::patch('/alamat/{address}', [AddressController::class, 'update'])->name('addresses.update');
+    Route::delete('/alamat/{address}', [AddressController::class, 'destroy'])->name('addresses.destroy');
+    Route::patch('/alamat/{address}/utama', [AddressController::class, 'setDefault'])->name('addresses.default');
 
     Route::get('/keranjang', [CartController::class, 'index'])->name('cart.index');
     Route::post('/keranjang', [CartController::class, 'add'])->name('cart.add');

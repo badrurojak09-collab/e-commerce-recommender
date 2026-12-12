@@ -12,6 +12,41 @@ class ProductController extends Controller
     {
     }
 
+    /**
+     * Data varian untuk pemilih cepat di daftar produk (tanpa pindah halaman).
+     */
+    public function variants(string $slug)
+    {
+        $product = Product::with(['variants' => function ($q) {
+            $q->where('is_active', true)->ordered();
+        }])->where('slug', $slug)->where('is_active', true)->firstOrFail();
+
+        $variants = $product->variants
+            ->filter(fn ($variant) => $variant->is_active && $variant->color && $variant->color !== 'Standar')
+            ->values();
+
+        return response()->json([
+            'id' => $product->id,
+            'name' => $product->name,
+            'price' => (float) $product->price,
+            'url' => route('products.show', $product->slug),
+            'colors' => $variants->groupBy('color')->map(function ($group, $color) {
+                return [
+                    'name' => $color,
+                    'hex' => \App\Models\ProductVariant::colorHex($color),
+                    'stock' => (int) $group->sum('stock'),
+                ];
+            })->values(),
+            'sizes' => $variants->map(fn ($variant) => [
+                'id' => $variant->id,
+                'color' => $variant->color,
+                'size' => $variant->size,
+                'stock' => (int) $variant->stock,
+                'price' => (float) ($variant->price ?? $product->price),
+            ])->values(),
+        ]);
+    }
+
     public function show(string $slug, KeywordRecommendationService $keywords)
     {
         $product = Product::with(['category', 'brand', 'variants' => function ($q) {

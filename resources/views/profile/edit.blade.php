@@ -18,9 +18,6 @@
                 <label class="field-label" for="phone">Nomor HP</label>
                 <input class="input" type="text" id="phone" name="phone" value="{{ old('phone', $user->phone) }}" maxlength="30">
 
-                <label class="field-label" for="address">Alamat</label>
-                <textarea class="input" id="address" name="address" rows="3">{{ old('address', $user->address) }}</textarea>
-
                 <label class="field-label" for="child_school_level">Tingkat Sekolah Anak</label>
                 <select class="input" id="child_school_level" name="child_school_level">
                     <option value="">— Pilih —</option>
@@ -40,6 +37,58 @@
 
                 <button class="btn btn-primary btn-block mt-2" type="submit">Simpan Perubahan</button>
             </form>
+        </div>
+
+        <div class="card form-card mt-2">
+            <h2>Alamat Pengiriman</h2>
+            <p class="muted small">Alamat ini bisa dipakai saat checkout. Lengkapi provinsi, kabupaten/kota, kecamatan, desa, dan kode pos.</p>
+
+            @forelse($addresses as $address)
+                <div class="address-card">
+                    <div class="address-card-head">
+                        <strong>{{ $address->label }}</strong>
+                        @if($address->is_default)
+                            <span class="badge badge-completed">Utama</span>
+                        @endif
+                    </div>
+                    <p class="small">{{ $address->summary() }}</p>
+                    <div class="address-card-actions">
+                        @unless($address->is_default)
+                            <form method="post" action="{{ route('addresses.default', $address) }}">
+                                @csrf
+                                @method('PATCH')
+                                <button class="btn-link" type="submit">Jadikan utama</button>
+                            </form>
+                        @endunless
+                        <form method="post" action="{{ route('addresses.destroy', $address) }}">
+                            @csrf
+                            @method('DELETE')
+                            <button class="btn-link danger" type="submit">Hapus</button>
+                        </form>
+                    </div>
+                </div>
+            @empty
+                <p class="muted small">Belum ada alamat. Tambahkan di bawah ini.</p>
+            @endforelse
+
+            <details class="address-new" @if($addresses->isEmpty()) open @endif>
+                <summary>Tambah alamat baru</summary>
+                <form method="post" action="{{ route('addresses.store') }}">
+                    @csrf
+                    <label class="field-label" for="label">Nama Alamat</label>
+                    <input class="input" type="text" id="label" name="label" value="{{ old('label', 'Rumah') }}" maxlength="50">
+                    @include('partials.address-fields', [
+                        'values' => [
+                            'recipient_name' => $user->name,
+                            'phone' => $user->phone,
+                        ],
+                    ])
+                    <label class="check-row">
+                        <input type="checkbox" name="is_default" value="1"> Jadikan alamat utama
+                    </label>
+                    <button class="btn btn-primary mt-2" type="submit">Simpan Alamat</button>
+                </form>
+            </details>
         </div>
     </div>
 @endsection

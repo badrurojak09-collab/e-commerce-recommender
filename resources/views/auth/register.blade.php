@@ -20,8 +20,9 @@
                 <label class="field-label" for="phone">Nomor HP (opsional)</label>
                 <input class="input" type="text" id="phone" name="phone" value="{{ old('phone') }}" maxlength="30">
 
-                <label class="field-label" for="address">Alamat (opsional)</label>
-                <textarea class="input" id="address" name="address" rows="2">{{ old('address') }}</textarea>
+                <h2 class="mt-2">Alamat Pengiriman (opsional)</h2>
+                <p class="muted small">Bisa dilengkapi nanti di halaman profil.</p>
+                @include('partials.address-fields', ['withRecipient' => false])
 
                 <label class="field-label" for="child_school_level">Tingkat Sekolah Anak (opsional)</label>
                 <select class="input" id="child_school_level" name="child_school_level">

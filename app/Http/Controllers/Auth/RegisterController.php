@@ -24,6 +24,12 @@ class RegisterController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:1000'],
+            'village' => ['nullable', 'string', 'max:100'],
+            'district' => ['nullable', 'string', 'max:100'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'province' => ['nullable', 'string', 'max:100'],
+            'postal_code' => ['nullable', 'string', 'max:10'],
+            'landmark' => ['nullable', 'string', 'max:255'],
             'child_school_level' => ['nullable', 'in:SD,SMP,SMA'],
         ]);
 
@@ -37,6 +43,23 @@ class RegisterController extends Controller
             'child_school_level' => $validated['child_school_level'] ?? null,
             'is_active' => true,
         ]);
+
+        // Alamat awal dari pendaftaran dipakai saat checkout.
+        if (!empty($validated['address'])) {
+            $user->addresses()->create([
+                'label' => 'Rumah',
+                'recipient_name' => $user->name,
+                'phone' => $validated['phone'] ?? '-',
+                'address' => $validated['address'],
+                'village' => $validated['village'] ?? null,
+                'district' => $validated['district'] ?? null,
+                'city' => $validated['city'] ?? null,
+                'province' => $validated['province'] ?? null,
+                'postal_code' => $validated['postal_code'] ?? null,
+                'landmark' => $validated['landmark'] ?? null,
+                'is_default' => true,
+            ]);
+        }
 
         Auth::login($user);
         $request->session()->regenerate();

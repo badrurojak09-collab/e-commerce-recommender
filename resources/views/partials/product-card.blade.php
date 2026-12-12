@@ -68,9 +68,20 @@
             <span class="availability {{ $stock > 0 ? '' : 'is-out' }}">
                 {{ $stock > 0 ? 'Tersedia ' . $stock . ' pcs' : 'Stok habis' }}
             </span>
-            <a class="quick-add" href="{{ route('products.show', $product->slug) }}" aria-label="Pilih warna dan ukuran {{ $product->name }}" title="Pilih warna & ukuran">
-                +
-            </a>
+            @auth
+                <button class="quick-add" type="button"
+                        data-quick-add="{{ route('products.variants', $product->slug) }}"
+                        data-quick-add-name="{{ $product->name }}"
+                        aria-label="Tambah {{ $product->name }} ke keranjang"
+                        title="Pilih warna & ukuran"
+                        @disabled($stock < 1)>
+                    +
+                </button>
+            @else
+                <a class="quick-add" href="{{ route('login') }}" aria-label="Login untuk membeli {{ $product->name }}" title="Login untuk membeli">
+                    +
+                </a>
+            @endauth
         </div>
     </div>
 </article>

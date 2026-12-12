@@ -67,6 +67,16 @@ class User extends Authenticatable
         return $this->hasMany(Order::class);
     }
 
+    public function addresses()
+    {
+        return $this->hasMany(Address::class);
+    }
+
+    public function defaultAddress(): ?Address
+    {
+        return $this->addresses()->orderByDesc('is_default')->latest()->first();
+    }
+
     public function ratings()
     {
         return $this->hasMany(Rating::class);

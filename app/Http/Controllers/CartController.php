@@ -39,8 +39,21 @@ class CartController extends Controller
         try {
             $this->cart->add((int) $validated['variant_id'], (int) $validated['qty']);
 
-            return redirect()->route('cart.index')->with('success', 'Produk ditambahkan ke keranjang.');
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'count' => $this->cart->count(),
+                    'message' => 'Ditambahkan ke keranjang.',
+                ]);
+            }
+
+            // Tetap di halaman produk agar pembeli bisa lanjut memilih produk lain.
+            return back()->with('success', 'Produk ditambahkan ke keranjang.');
         } catch (\InvalidArgumentException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
+            }
+
             return back()->with('error', $e->getMessage());
         }
     }
