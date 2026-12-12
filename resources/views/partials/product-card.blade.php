@@ -75,11 +75,11 @@
                         aria-label="Tambah {{ $product->name }} ke keranjang"
                         title="Pilih warna & ukuran"
                         @disabled($stock < 1)>
-                    +
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" width="15" height="15"><path d="M4 7h16l-1.4 11.2a2 2 0 0 1-2 1.8H7.4a2 2 0 0 1-2-1.8Z"/><path d="M8.5 7V6a3.5 3.5 0 0 1 7 0v1"/></svg>
                 </button>
             @else
                 <a class="quick-add" href="{{ route('login') }}" aria-label="Login untuk membeli {{ $product->name }}" title="Login untuk membeli">
-                    +
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" width="15" height="15"><path d="M4 7h16l-1.4 11.2a2 2 0 0 1-2 1.8H7.4a2 2 0 0 1-2-1.8Z"/><path d="M8.5 7V6a3.5 3.5 0 0 1 7 0v1"/></svg>
                 </a>
             @endauth
         </div>
