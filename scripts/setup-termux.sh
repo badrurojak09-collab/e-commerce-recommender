@@ -82,6 +82,12 @@ fi
 echo "== Pasang dependensi PHP"
 composer install --no-dev --no-interaction --no-progress
 
+# Sembunyikan peringatan PHP di browser. Galat tetap masuk ke storage/logs.
+PHP_INI="$(php -r 'echo php_ini_loaded_file();')"
+if [ -n "$PHP_INI" ] && ! grep -qE '^[[:space:]]*display_errors[[:space:]]*=[[:space:]]*Off' "$PHP_INI"; then
+    echo "display_errors = Off" >> "$PHP_INI"
+fi
+
 php artisan key:generate --force
 php artisan migrate --seed --force
 php artisan storage:link || true
