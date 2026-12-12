@@ -44,6 +44,11 @@ php artisan migrate --force >/dev/null 2>&1 || true
 echo "== Aplikasi (port 8000)"
 echo "   Buka http://localhost:8000 di browser HP."
 echo "   Tekan Ctrl+C untuk berhenti."
+echo
+echo "   Agar browser tetap merespon saat Termux di latar belakang:"
+echo "   - Biarkan notifikasi wake lock Termux tetap tampil (jangan diusap)."
+    echo "   - Matikan optimasi baterai untuk Termux: Setelan -> Aplikasi -> Termux -> Baterai -> Tanpa batas."
+    echo "   - Di HP Xiaomi/Oppo/Vivo/Samsung, izinkan Termux berjalan di latar belakang (lihat tutorial bagian 9)."
 # Satu worker lebih hemat RAM. Pakai WORKERS=2 bila RAM HP lega.
 export PHP_CLI_SERVER_WORKERS="${WORKERS:-1}"
 exec php artisan serve --host=0.0.0.0 --port=8000

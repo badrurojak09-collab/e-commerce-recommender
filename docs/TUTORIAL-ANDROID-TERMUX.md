@@ -259,13 +259,53 @@ php artisan serve --host=0.0.0.0 --port=8000
 Lalu buka `http://IP-HP-ANDA:8000` dari perangkat lain. Cari IP dengan
 `ifconfig wlan0` (paket `net-tools`). Ini hanya untuk jaringan lokal.
 
-## 9. Menjaga Termux tetap hidup
+## 9. Menjaga Termux tetap hidup (agar browser tidak macet)
+
+Android sering membekukan aplikasi yang berada di latar belakang untuk
+menghemat baterai. Akibatnya server PHP berhenti merespon sampai Anda
+membuka Termux lagi. Ikuti langkah berikut supaya browser tetap merespon
+tanpa harus bolak-balik ke Termux.
+
+1. Jalankan wake lock sebelum server:
 
 ```bash
 termux-wake-lock
 ```
 
-Jalankan sebelum `php artisan serve`. Lepaskan dengan `termux-wake-unlock`.
+Perintah ini menampilkan notifikasi "Wake lock held". **Jangan usap
+notifikasi itu** — selama notifikasi tampil, Termux dianggap aplikasi
+aktif dan Android tidak membekukannya.
+
+2. Matikan optimasi baterai untuk Termux:
+   **Setelan → Aplikasi → Termux → Baterai → Tanpa batas / Tidak dioptimalkan**.
+
+3. Matikan pembatasan aktivitas latar belakang (Android 12 ke atas):
+   **Setelan → Aplikasi → Termux → Aktivitas latar belakang → Izinkan**.
+
+4. Sesuai merek HP, izinkan Termux berjalan di latar belakang:
+   - **Xiaomi (MIUI/HyperOS)**: Setelan → Aplikasi → Kelola aplikasi → Termux →
+     Penghemat baterai → Tidak ada batasan; lalu Setelan → Aplikasi →
+     Izin autostart → Termux → aktifkan.
+   - **Samsung (One UI)**: Setelan → Perawatan perangkat → Baterai →
+     Batasan penggunaan latar belakang → Aplikasi yang tidak pernah tidur →
+     tambahkan Termux; matikan "Put app to sleep".
+   - **Oppo/Realme (ColorOS)**: Setelan → Baterai → Penggunaan baterai
+     aplikasi → Termux → Izinkan aktivitas latar belakang; Setelan →
+     Manajer aplikasi → Termux → Izinkan autostart.
+   - **Vivo (Funtouch)**: Setelan → Baterai → Penggunaan baterai latar
+     belakang → Termux → Izinkan; Setelan → Aplikasi lain → Termux →
+     Autostart → aktifkan.
+   - **Huawei (EMUI)**: Setelan → Baterai → Peluncuran aplikasi → Termux →
+     kelola manual → aktifkan semua.
+
+5. Kunci Termux di daftar aplikasi terbaru (recents): buka Termux, lalu
+   di daftar aplikasi terbaru tekan ikon gembok/lock agar tidak ditutup
+   Android saat memori penuh.
+
+6. Biarkan layar tetap menyala saat uji coba pertama (atau setel waktu
+   layar mati lebih lama) agar server tidak terpengaruh sleep layar.
+
+Lepaskan wake lock dengan `termux-wake-unlock` bila sudah selesai.
 Bila layar HP mati dan server berhenti, buka Termux lagi dan jalankan ulang
 perintah pada langkah 8.
 
