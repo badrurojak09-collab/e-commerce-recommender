@@ -296,7 +296,7 @@ perubahannya.
 | Foto produk tidak tampil | `php artisan storage:link` |
 | Server berhenti saat layar mati | `termux-wake-lock` dan matikan optimasi baterai Termux |
 | Halaman baru terbuka setelah Termux dibuka | Android membekukan Termux. Jalankan `termux-wake-lock`, lalu setel **Setelan → Aplikasi → Termux → Baterai → Tanpa batas**. Biarkan notifikasi Termux tetap tampil |
-| *419 Page Expired* saat login | Token halaman sudah lama. Muat ulang halaman login, lalu coba lagi. Bila tetap gagal: `php artisan optimize:clear`, hapus cookie `localhost:8000` di browser, muat ulang |
+| *419 Page Expired* saat login | Token halaman sudah lama atau sesi tidak tersimpan. Jalankan ulang `bash scripts/start-termux.sh` (skrip ini membersihkan cache dan memperbaiki izin folder). Lalu hapus cookie `localhost:8000` di browser dan muat ulang. Bila tetap gagal: `chmod -R 775 storage bootstrap/cache`, `php artisan optimize:clear`, muat ulang |
 | `pkg` gagal mengunduh | Ganti mirror: `termux-change-repo`, pilih mirror terdekat |
 
 Untuk melihat pesan error yang jelas, pastikan `.env` berisi

@@ -89,8 +89,11 @@ if [ -n "$PHP_INI" ] && ! grep -qE '^[[:space:]]*display_errors[[:space:]]*=[[:s
 fi
 
 php artisan key:generate --force
+mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs bootstrap/cache
+chmod -R 775 storage bootstrap/cache 2>/dev/null || true
 php artisan migrate --seed --force
 php artisan storage:link || true
+php artisan optimize:clear || true
 
 echo "== Pasang dependensi mesin rekomendasi"
 cd "$APP_DIR/recommendation-engine"

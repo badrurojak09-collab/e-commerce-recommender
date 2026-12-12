@@ -30,8 +30,18 @@ else
     echo "   Dilewati: venv belum ada. Jalankan scripts/setup-termux.sh dulu."
 fi
 
-echo "== Aplikasi (port 8000)"
+echo "== Siapkan folder penyimpanan"
 cd "$APP_DIR"
+mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs bootstrap/cache
+chmod -R 775 storage bootstrap/cache 2>/dev/null || true
+
+# Bersihkan cache lama agar token CSRF dan tampilan ikut diperbarui setelah git pull.
+php artisan optimize:clear >/dev/null 2>&1 || true
+
+# Pastikan tabel terbaru ikut terpasang setelah pembaruan kode.
+php artisan migrate --force >/dev/null 2>&1 || true
+
+echo "== Aplikasi (port 8000)"
 echo "   Buka http://localhost:8000 di browser HP."
 echo "   Tekan Ctrl+C untuk berhenti."
 # Satu worker lebih hemat RAM. Pakai WORKERS=2 bila RAM HP lega.
