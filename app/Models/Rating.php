@@ -33,6 +33,18 @@ class Rating extends Model
         ];
     }
 
+    /**
+     * Aturan validasi untuk memperbarui rating yang sudah ada: hanya nilai dan
+     * ulasan yang boleh berubah, produk & pesanan tetap seperti saat dibuat.
+     */
+    public static function updateValidationRules(): array
+    {
+        return [
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'review' => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

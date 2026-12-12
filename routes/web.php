@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -61,16 +62,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/pesanan/{order}', [OrderController::class, 'show'])->name('orders.show');
 
     Route::post('/rating', [RatingController::class, 'store'])->name('ratings.store');
+    Route::patch('/rating/{rating}', [RatingController::class, 'update'])->name('ratings.update');
 
     Route::get('/rekomendasi', [RecommendationController::class, 'index'])->name('recommendations.index');
 });
 
-// Administrator dan Pemilik (owner)
+// Administrator
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     Route::resource('produk', AdminProductController::class)->parameters(['produk' => 'product']);
     Route::resource('kategori', AdminCategoryController::class)->parameters(['kategori' => 'category']);
+    Route::resource('merk', AdminBrandController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['merk' => 'brand']);
 
     Route::get('stok', [AdminStockController::class, 'index'])->name('stok.index');
     Route::patch('stok/{variant}', [AdminStockController::class, 'update'])->name('stok.update');

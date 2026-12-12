@@ -23,7 +23,8 @@ class OrderController extends Controller
             ->when($status && array_key_exists($status, Order::STATUSES), fn ($query) => $query->where('status', $status))
             ->when($q, fn ($query) => $query->where('invoice_number', 'like', "%{$q}%"))
             ->latest('order_date')
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
         return view('admin.orders.index', [
             'orders' => $orders,

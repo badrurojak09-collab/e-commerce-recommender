@@ -5,6 +5,7 @@
 @section('content')
     <div class="page-head">
         <div>
+            <span class="eyebrow">Penelitian · Data rating</span>
             <h1>Kelola Rating</h1>
             <p class="muted">Rating 1–5 adalah input utama mesin rekomendasi Item-Based Collaborative Filtering.</p>
         </div>
@@ -37,10 +38,10 @@
                 <tr>
                     <td>{{ $rating->user->name ?? '—' }}</td>
                     <td>{{ $rating->product->name ?? '—' }}</td>
-                    <td>{{ $rating->order->invoice_number ?? '—' }}</td>
+                    <td class="nowrap">{{ $rating->order->invoice_number ?? '—' }}</td>
                     <td><span class="stars">{{ $rating->rating }} ★</span></td>
                     <td class="review-cell">{{ $rating->review ?: '—' }}</td>
-                    <td>{{ $rating->created_at->format('d M Y') }}</td>
+                    <td class="nowrap">{{ $rating->created_at->format('d M Y') }}</td>
                     <td>
                         <form method="post" action="{{ route('admin.rating.destroy', $rating) }}" onsubmit="return confirm('Hapus rating ini?')">
                             @csrf
@@ -54,5 +55,7 @@
             @endforelse
             </tbody>
         </table>
+
+        <div class="table-foot">{{ $ratings->links() }}</div>
     </div>
 @endsection

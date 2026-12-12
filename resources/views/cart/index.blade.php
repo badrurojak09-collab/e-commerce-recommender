@@ -18,10 +18,10 @@
                 <div class="cart-items">
                     @foreach($items as $variantId => $item)
                         <div class="cart-item card">
-                            <img src="{{ $item['variant']->product->imageUrl() ?: asset('images/placeholder.svg') }}" alt="{{ $item['variant']->product->name }}">
+                            <x-uniform-art :product="$item['variant']->product" compact />
                             <div class="cart-item-info">
                                 <strong>{{ $item['variant']->product->name }}</strong>
-                                <span class="muted small">Ukuran {{ $item['variant']->size }} · Rp {{ number_format((float) ($item['variant']->price ?? $item['variant']->product->price), 0, ',', '.') }}</span>
+                                <span class="muted small">{{ $item['variant']->label() }} · Rp {{ number_format((float) ($item['variant']->price ?? $item['variant']->product->price), 0, ',', '.') }}</span>
                                 <span class="muted small">Stok tersedia: {{ $item['variant']->stock }}</span>
                             </div>
 
@@ -52,6 +52,14 @@
                     <a class="btn btn-ghost btn-block" href="{{ route('products.index') }}">Lanjut Belanja</a>
                 </aside>
             </div>
+        @endif
+
+        @if(!empty($recommendations))
+            @include('partials.recommendation-grid', [
+                'label' => 'Rekomendasi untuk keranjang Anda',
+                'items' => $recommendations,
+                'subtitle' => 'Memakai mesin rekomendasi yang sama dengan beranda dan halaman produk, dengan menyisihkan barang yang sudah ada di keranjang.',
+            ])
         @endif
     </div>
 @endsection

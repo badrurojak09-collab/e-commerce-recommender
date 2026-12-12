@@ -3,19 +3,29 @@
 namespace App\Http\Controllers;
 
 use App\Services\CartService;
+use App\Services\RecommendationService;
 use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
-    public function __construct(protected CartService $cart)
-    {
+    public function __construct(
+        protected CartService $cart,
+        protected RecommendationService $recommendation,
+    ) {
     }
 
     public function index()
     {
+        $items = $this->cart->items();
+
         return view('cart.index', [
-            'items' => $this->cart->items(),
+            'items' => $items,
             'total' => $this->cart->total(),
+            'recommendations' => empty($items) ? [] : $this->recommendation->forCart(
+                auth()->user(),
+                array_map(fn (array $item) => $item['variant']->product_id, $items),
+                4,
+            ),
         ]);
     }
 

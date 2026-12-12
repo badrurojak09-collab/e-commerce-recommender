@@ -5,6 +5,7 @@
 @section('content')
     <div class="page-head">
         <div>
+            <span class="eyebrow">Operasional · Detail pesanan</span>
             <h1>{{ $order->invoice_number }}</h1>
             <p class="muted">
                 {{ $order->order_date->format('d M Y H:i') }} ·
@@ -23,7 +24,7 @@
                 @foreach($order->items as $item)
                     <tr>
                         <td>{{ $item->product->name }}</td>
-                        <td>{{ $item->variant->size ?? '-' }}</td>
+                        <td>{{ $item->variant?->label() ?? '-' }}</td>
                         <td>Rp {{ number_format((float) $item->price, 0, ',', '.') }}</td>
                         <td>{{ $item->quantity }}</td>
                         <td>Rp {{ number_format((float) $item->subtotal, 0, ',', '.') }}</td>

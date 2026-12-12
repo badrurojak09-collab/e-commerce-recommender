@@ -59,7 +59,7 @@ class ColdStartService
             return [];
         }
 
-        $products = Product::with('category')
+        $products = Product::with(['category', 'brand', 'variants' => fn ($q) => $q->where('is_active', true)])
             ->whereIn('id', $rows->pluck('product_id'))
             ->get()
             ->keyBy('id');

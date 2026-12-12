@@ -3,34 +3,74 @@
     $predicted = $extra['predicted_rating'] ?? null;
     $source = $extra['source'] ?? null;
     $sold = $extra['total_sold'] ?? null;
+    $variants = $product->relationLoaded('variants')
+        ? $product->variants->where('is_active', true)
+        : $product->variants()->where('is_active', true)->get();
+    $stock = (int) $variants->sum('stock');
+    $colors = $product->colors();
 @endphp
 <article class="card product-card">
     <a class="thumb" href="{{ route('products.show', $product->slug) }}">
-        <img src="{{ $product->imageUrl() ?: asset('images/placeholder.svg') }}" alt="{{ $product->name }}" loading="lazy">
-        <span class="level-tag level-{{ strtolower($product->school_level) }}">{{ $product->school_level }}</span>
-    </a>
-    <div class="card-body">
-        <span class="muted small">{{ $product->category->name ?? 'Tanpa kategori' }}</span>
-        <h3 class="card-title"><a href="{{ route('products.show', $product->slug) }}">{{ $product->name }}</a></h3>
-
-        <div class="rating-line">
-            @if($avg !== null)
-                <span class="stars">{{ number_format($avg, 1) }} ★</span>
-                <span class="muted small">({{ $product->ratings()->count() }} ulasan)</span>
-            @else
-                <span class="muted small">Belum ada rating</span>
-            @endif
-        </div>
+        <x-uniform-art :product="$product" />
 
         @if($source === 'cf' && $predicted !== null)
-            <span class="chip chip-predicted">Prediksi rating {{ number_format($predicted, 2) }}</span>
+            <span class="card-flag">Prediksi {{ number_format($predicted, 1) }} &#9733;</span>
+        @elseif($source === 'hybrid' && $predicted !== null)
+            <span class="card-flag">Hybrid &middot; {{ number_format($predicted, 1) }} &#9733;</span>
+        @elseif($source === 'hybrid')
+            <span class="card-flag">Mirip pilihanmu</span>
+        @elseif($source === 'keyword')
+            <span class="card-flag">Sesuai pencarian</span>
         @elseif($source === 'best_seller' && $sold !== null)
-            <span class="chip chip-sold">Terjual {{ $sold }} bulan ini</span>
+            <span class="card-flag">Terjual {{ $sold }} bulan ini</span>
+        @elseif($source === 'cart')
+            <span class="card-flag">Pelengkap keranjang</span>
+        @elseif($source === 'best_rated')
+            <span class="card-flag">Rating tertinggi</span>
         @endif
 
-        <div class="price-row">
+        <span class="level-tag level-{{ strtolower($product->school_level) }}">{{ $product->school_level }}</span>
+    </a>
+
+    <div class="card-body">
+        <div class="card-brand-row">
+            <span class="card-kicker">{{ $product->category->name ?? 'Tanpa kategori' }}</span>
+            @if($product->brand)
+                <span class="brand-badge">{{ $product->brand->name }}</span>
+            @endif
+        </div>
+        <h3 class="card-title"><a href="{{ route('products.show', $product->slug) }}">{{ $product->name }}</a></h3>
+
+        @if(!empty($colors))
+            <div class="color-dots" aria-label="Pilihan warna: {{ implode(', ', $colors) }}">
+                @foreach(array_slice($colors, 0, 5) as $color)
+                    <span class="color-dot" style="background: {{ \App\Models\ProductVariant::colorHex($color) }}" title="{{ $color }}"></span>
+                @endforeach
+                @if(count($colors) > 5)
+                    <span class="color-more">+{{ count($colors) - 5 }}</span>
+                @endif
+                <span class="color-dots-label">{{ count($colors) }} warna</span>
+            </div>
+        @endif
+
+        <div class="card-meta">
             <span class="price">Rp {{ number_format((float) $product->price, 0, ',', '.') }}</span>
-            <a class="btn btn-sm" href="{{ route('products.show', $product->slug) }}">Pilih Ukuran</a>
+            <span class="rating-line">
+                @if($avg !== null)
+                    <span class="stars">{{ number_format($avg, 1) }} &#9733;</span>
+                @else
+                    <span class="muted small">Belum dinilai</span>
+                @endif
+            </span>
+        </div>
+
+        <div class="card-foot">
+            <span class="availability {{ $stock > 0 ? '' : 'is-out' }}">
+                {{ $stock > 0 ? 'Tersedia ' . $stock . ' pcs' : 'Stok habis' }}
+            </span>
+            <a class="quick-add" href="{{ route('products.show', $product->slug) }}" aria-label="Pilih warna dan ukuran {{ $product->name }}" title="Pilih warna & ukuran">
+                +
+            </a>
         </div>
     </div>
 </article>

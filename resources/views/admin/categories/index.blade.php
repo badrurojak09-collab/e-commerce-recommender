@@ -5,6 +5,7 @@
 @section('content')
     <div class="page-head">
         <div>
+            <span class="eyebrow">Operasional · Katalog</span>
             <h1>Kelola Kategori</h1>
             <p class="muted">Kategori produk seragam dan aksesoris.</p>
         </div>

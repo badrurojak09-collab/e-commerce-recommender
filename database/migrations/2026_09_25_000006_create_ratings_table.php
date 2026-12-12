@@ -21,8 +21,11 @@ return new class extends Migration
             $table->unique(['user_id', 'product_id', 'order_id']);
         });
 
-        // Validasi skala rating 1-5 sesuai skripsi.
-        DB::statement('ALTER TABLE ratings ADD CONSTRAINT rating_range CHECK (rating >= 1 AND rating <= 5)');
+        // Validasi skala rating 1-5 sesuai skripsi. SQLite tidak mendukung
+        // ALTER TABLE ... ADD CONSTRAINT, jadi lewati di sana.
+        if (in_array(DB::connection()->getDriverName(), ['mysql', 'pgsql'], true)) {
+            DB::statement('ALTER TABLE ratings ADD CONSTRAINT rating_range CHECK (rating >= 1 AND rating <= 5)');
+        }
     }
 
     public function down(): void

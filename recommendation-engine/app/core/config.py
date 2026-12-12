@@ -10,8 +10,8 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 DB_CONFIG = {
     "host": os.environ.get("DB_HOST", "127.0.0.1"),
     "port": int(os.environ.get("DB_PORT", "3306")),
-    "user": os.environ.get("DB_USERNAME", "sinar"),
-    "password": os.environ.get("DB_PASSWORD", "sinar"),
+    "user": os.environ.get("DB_USERNAME", "root"),
+    "password": os.environ.get("DB_PASSWORD", ""),
     "database": os.environ.get("DB_DATABASE", "sinar_jaya"),
     "charset": "utf8mb4",
     "cursorclass": pymysql.cursors.DictCursor,

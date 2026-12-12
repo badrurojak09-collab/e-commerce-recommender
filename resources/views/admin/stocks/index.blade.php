@@ -5,8 +5,9 @@
 @section('content')
     <div class="page-head">
         <div>
+            <span class="eyebrow">Operasional · Persediaan</span>
             <h1>Kelola Stok</h1>
-            <p class="muted">Perbarui stok setiap ukuran (S, M, L, XL, XXL) langsung dari sini.</p>
+            <p class="muted">Perbarui stok setiap kombinasi warna dan ukuran (S, M, L, XL, XXL) langsung dari sini.</p>
         </div>
     </div>
 
@@ -15,6 +16,7 @@
             <thead>
             <tr>
                 <th>Produk</th>
+                <th>Warna</th>
                 <th>Ukuran</th>
                 <th>Stok</th>
                 <th>Aksi</th>
@@ -22,18 +24,24 @@
             </thead>
             <tbody>
             @foreach($products as $product)
-                @foreach($product->variants->sortBy('size') as $variant)
+                @foreach($product->variants->where('is_active', true) as $variant)
                     <tr>
-                        @if($loop->parent->first)
-                            <td rowspan="{{ $product->variants->count() }}">
-                                <div class="cell-product">
-                                    <img src="{{ $product->imageUrl() ?: asset('images/placeholder.svg') }}" alt="">
-                                    <span>{{ $product->name }}</span>
-                                </div>
-                            </td>
-                        @endif
-                        <td><span class="stock-pill {{ $variant->stock > 0 ? '' : 'out' }}">{{ $variant->size }}</span></td>
-                        <td>{{ $variant->stock }} pcs</td>
+                        <td>
+                            <div class="cell-product">
+                                <x-uniform-art :product="$product" compact />
+                                <span>{{ $product->name }}</span>
+                            </div>
+                        </td>
+                        <td class="nowrap">
+                            @if($variant->color && $variant->color !== 'Standar')
+                                <span class="color-dot" style="background: {{ \App\Models\ProductVariant::colorHex($variant->color) }}"></span>
+                                {{ $variant->color }}
+                            @else
+                                <span class="muted">-</span>
+                            @endif
+                        </td>
+                        <td class="nowrap"><span class="stock-pill {{ $variant->stock > 0 ? '' : 'out' }}">{{ $variant->size }}</span></td>
+                        <td class="nowrap">{{ $variant->stock }} pcs</td>
                         <td>
                             <form method="post" action="{{ route('admin.stok.update', $variant) }}" class="inline-form row-form">
                                 @csrf
@@ -47,5 +55,7 @@
             @endforeach
             </tbody>
         </table>
+
+        <div class="table-foot">{{ $products->links() }}</div>
     </div>
 @endsection

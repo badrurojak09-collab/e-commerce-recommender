@@ -15,7 +15,8 @@ class RatingController extends Controller
         $ratings = Rating::with(['user', 'product', 'order'])
             ->when($score && in_array($score, ['1', '2', '3', '4', '5'], true), fn ($query) => $query->where('rating', $score))
             ->latest()
-            ->get();
+            ->paginate(25)
+            ->withQueryString();
 
         return view('admin.ratings.index', [
             'ratings' => $ratings,

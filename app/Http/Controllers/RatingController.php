@@ -43,4 +43,22 @@ class RatingController extends Controller
 
         return back()->with('success', 'Terima kasih, rating Anda tersimpan.');
     }
+
+    /**
+     * Memperbarui rating yang sudah di-submit konsumen. Baris rating tidak
+     * ditambah maupun dibuat ulang, hanya nilai dan ulasannya yang diubah.
+     */
+    public function update(Request $request, Rating $rating)
+    {
+        abort_unless($rating->user_id === auth()->id(), 403);
+
+        $validated = $request->validate(Rating::updateValidationRules());
+
+        $rating->update([
+            'rating' => (int) $validated['rating'],
+            'review' => $validated['review'] ?? null,
+        ]);
+
+        return back()->with('success', 'Rating Anda berhasil diperbarui.');
+    }
 }

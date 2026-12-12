@@ -5,6 +5,7 @@
 @section('content')
     <div class="page-head">
         <div>
+            <span class="eyebrow">Operasional · Katalog</span>
             <h1>Edit Produk</h1>
             <p class="muted">{{ $product->name }} · SKU {{ $product->sku }}</p>
         </div>

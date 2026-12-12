@@ -4,6 +4,7 @@
 
 @section('content')
     <div class="container container-narrow">
+        <br/>
         <div class="card form-card auth-card">
             <h1>Login</h1>
             <p class="muted">Gunakan akun Konsumen atau Administrator Anda.</p>

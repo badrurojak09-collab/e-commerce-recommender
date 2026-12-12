@@ -11,15 +11,21 @@ class RecommendationController extends Controller
     {
     }
 
+    /**
+     * Rekomendasi personal hanya bermakna setelah ada interaksi. Pengunjung
+     * tanpa rating/pembelian selesai diarahkan menjelajah dulu, bukan diberi
+     * best seller yang tidak mengikuti konteks apa pun.
+     */
     public function index()
     {
-        $items = $this->recommendation->forUser(auth()->user(), null, 5);
+        $user = auth()->user();
+        $hasHistory = $user !== null && $user->hasPurchaseHistory();
 
-        $isColdStart = ($items[0]['source'] ?? 'best_seller') !== RecommendationService::SOURCE_CF;
+        $items = $hasHistory ? $this->recommendation->forUser($user, null, 5) : [];
 
         return view('recommendations.index', [
             'items' => $items,
-            'isColdStart' => $isColdStart,
+            'isColdStart' => !$hasHistory,
             'model' => RecommendationModel::activeModel(),
         ]);
     }

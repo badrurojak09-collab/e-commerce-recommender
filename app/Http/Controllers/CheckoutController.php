@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\CartService;
 use App\Services\OrderService;
+use App\Services\RecommendationService;
 use Illuminate\Http\Request;
 
 class CheckoutController extends Controller
@@ -11,6 +12,7 @@ class CheckoutController extends Controller
     public function __construct(
         protected CartService $cart,
         protected OrderService $orders,
+        protected RecommendationService $recommendation,
     ) {
     }
 
@@ -26,6 +28,11 @@ class CheckoutController extends Controller
             'items' => $items,
             'total' => $this->cart->total(),
             'defaultAddress' => auth()->user()->address,
+            'recommendations' => $this->recommendation->forCart(
+                auth()->user(),
+                array_map(fn (array $item) => $item['variant']->product_id, $items),
+                4,
+            ),
         ]);
     }
 

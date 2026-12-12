@@ -45,7 +45,7 @@ class CartService
     {
         $variant = ProductVariant::with('product')->find($variantId);
 
-        if (!$variant || !$variant->product || !$variant->product->is_active) {
+        if (!$variant || !$variant->is_active || !$variant->product || !$variant->product->is_active) {
             throw new \InvalidArgumentException('Produk tidak tersedia.');
         }
 

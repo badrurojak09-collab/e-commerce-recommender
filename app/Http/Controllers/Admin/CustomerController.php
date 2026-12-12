@@ -20,7 +20,8 @@ class CustomerController extends Controller
                 });
             })
             ->orderBy('name')
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
         return view('admin.customers.index', compact('customers', 'q'));
     }

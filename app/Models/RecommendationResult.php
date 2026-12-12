@@ -14,12 +14,14 @@ class RecommendationResult extends Model
         'source_product_id',
         'recommended_product_id',
         'predicted_rating',
+        'hybrid_score',
         'rank',
         'generated_at',
     ];
 
     protected $casts = [
         'predicted_rating' => 'float',
+        'hybrid_score' => 'float',
         'rank' => 'integer',
         'generated_at' => 'datetime',
     ];

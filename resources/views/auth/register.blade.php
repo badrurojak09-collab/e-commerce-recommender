@@ -41,7 +41,7 @@
             </form>
 
             <p class="muted small center">
-                Sudah punya akun? <a href="{{ route('login') }}">Masuk</a>
+                Sudah punya akun? <a href="{{ route('login') }}">Login</a>
             </p>
         </div>
     </div>

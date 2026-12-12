@@ -32,6 +32,15 @@ return [
     'env' => env('APP_ENV', 'production'),
 
     /*
+    | Hanya untuk lingkungan tes di belakang proxy: paksa alamat publik dan
+    | skema https agar CSS, JS, form, dan redirect tidak menunjuk alamat salah.
+    */
+
+    'force_root_url' => env('FORCE_ROOT_URL'),
+
+    'force_https' => env('FORCE_HTTPS', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------

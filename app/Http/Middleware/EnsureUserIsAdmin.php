@@ -11,7 +11,7 @@ class EnsureUserIsAdmin
     public function handle(Request $request, Closure $next): Response
     {
         if (!$request->user() || !$request->user()->hasAdminAccess()) {
-            abort(403, 'Halaman ini hanya untuk administrator atau owner.');
+            abort(403, 'Halaman ini hanya untuk administrator.');
         }
 
         return $next($request);

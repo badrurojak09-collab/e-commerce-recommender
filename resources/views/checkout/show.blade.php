@@ -28,12 +28,36 @@
                 <h2>Rincian</h2>
                 @foreach($items as $item)
                     <div class="summary-row">
-                        <span>{{ $item['variant']->product->name }} ({{ $item['variant']->size }}) × {{ $item['qty'] }}</span>
+                        <span>{{ $item['variant']->product->name }} ({{ $item['variant']->label() }}) × {{ $item['qty'] }}</span>
                         <strong>Rp {{ number_format($item['subtotal'], 0, ',', '.') }}</strong>
                     </div>
                 @endforeach
                 <div class="summary-row summary-total"><span>Total</span><strong>Rp {{ number_format($total, 0, ',', '.') }}</strong></div>
             </aside>
         </div>
+
+        @if(!empty($recommendations))
+            <section class="section">
+                <div class="section-head">
+                    <div>
+                        <span class="eyebrow">Sebelum membuat pesanan</span>
+                        <h2 class="section-title">Produk yang mungkin <em>Anda sukai.</em></h2>
+                        <p class="section-sub">Pelengkap seragam yang sering dibeli bersama. Pilih ukuran pada halaman produk untuk menambahkannya ke keranjang.</p>
+                    </div>
+                    <div class="section-aside">
+                        <a class="btn btn-ghost btn-sm" href="{{ route('products.index') }}">Lihat semua produk</a>
+                    </div>
+                </div>
+
+                <div class="grid grid-4">
+                    @foreach($recommendations as $item)
+                        @include('partials.product-card', [
+                            'product' => $item['product'],
+                            'extra' => ['source' => null],
+                        ])
+                    @endforeach
+                </div>
+            </section>
+        @endif
     </div>
 @endsection

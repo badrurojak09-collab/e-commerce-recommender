@@ -11,9 +11,10 @@ class StockController extends Controller
 {
     public function index()
     {
-        $products = Product::with('variants')
+        $products = Product::with(['variants' => fn ($q) => $q->ordered()])
             ->orderBy('name')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('admin.stocks.index', compact('products'));
     }
@@ -26,6 +27,6 @@ class StockController extends Controller
 
         $variant->update(['stock' => $validated['stock']]);
 
-        return back()->with('success', 'Stok ' . $variant->product->name . ' (' . $variant->size . ') diperbarui menjadi ' . $validated['stock'] . '.');
+        return back()->with('success', 'Stok ' . $variant->product->name . ' (' . $variant->label() . ') diperbarui menjadi ' . $validated['stock'] . '.');
     }
 }

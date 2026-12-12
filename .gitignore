@@ -17,3 +17,9 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+.env.before_lerd
+
+# Python engine
+recommendation-engine/.venv/
+recommendation-engine/__pycache__/
+*.pyc

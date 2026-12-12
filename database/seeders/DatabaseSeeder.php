@@ -14,10 +14,13 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleSeeder::class,
             CategorySeeder::class,
+            BrandSeeder::class,
             UserSeeder::class,
             ProductSeeder::class,
             OrderSeeder::class,
             RatingSeeder::class,
+            CustomerHistorySeeder::class,
+            ProductInteractionSeeder::class,
         ]);
     }
 }

@@ -8,14 +8,17 @@ use App\Models\Product;
 use App\Models\Rating;
 use App\Models\RecommendationModel;
 use App\Models\User;
+use App\Services\DensityService;
 use App\Services\RecommendationService;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RecommendationController extends Controller
 {
-    public function __construct(protected RecommendationService $service)
-    {
+    public function __construct(
+        protected RecommendationService $service,
+        protected DensityService $density,
+    ) {
     }
 
     public function index()
@@ -27,6 +30,7 @@ class RecommendationController extends Controller
             'models' => RecommendationModel::latest('id')->take(8)->get(),
             'engine' => $this->service->engineStatus(),
             'evaluation' => $this->service->engineEvaluation(),
+            'density' => $this->density->report(),
             'stats' => [
                 'users' => User::where('role', 'customer')->count(),
                 'users_with_ratings' => Rating::distinct()->count('user_id'),

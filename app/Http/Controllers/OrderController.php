@@ -19,14 +19,14 @@ class OrderController extends Controller
 
         $order->load(['items.product', 'items.variant']);
 
-        $ratedProductIds = auth()->user()->ratings()
+        $ratings = auth()->user()->ratings()
             ->where('order_id', $order->id)
-            ->pluck('product_id')
-            ->all();
+            ->get()
+            ->keyBy('product_id');
 
         return view('orders.show', [
             'order' => $order,
-            'ratedProductIds' => $ratedProductIds,
+            'ratings' => $ratings,
         ]);
     }
 }

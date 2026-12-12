@@ -16,9 +16,14 @@ class DashboardController extends Controller
     {
         $year = (int) now()->year;
 
+        // SQLite tidak punya MONTH(), jadi pakai strftime untuk tes lokal.
+        $monthExpr = \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'sqlite'
+            ? "CAST(strftime('%m', order_date) AS INTEGER)"
+            : 'MONTH(order_date)';
+
         $salesByMonth = Order::where('status', 'completed')
             ->whereYear('order_date', $year)
-            ->selectRaw('MONTH(order_date) as m, SUM(total) as total')
+            ->selectRaw("{$monthExpr} as m, SUM(total) as total")
             ->groupBy('m')
             ->pluck('total', 'm')
             ->map(fn ($v) => (float) $v);

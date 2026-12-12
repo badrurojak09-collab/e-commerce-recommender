@@ -6,7 +6,7 @@
     <div class="container container-narrow">
         <div class="card form-card">
             <h1>Profil Saya</h1>
-            <p class="muted">Email: {{ $user->email }} · Peran: {{ $user->roleLabel() }}</p>
+            <p class="muted">Email: {{ $user->email }} · Peran: {{ $user->role === 'admin' ? 'Administrator' : 'Konsumen' }}</p>
 
             <form method="post" action="{{ route('profile.update') }}">
                 @csrf

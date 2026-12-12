@@ -5,8 +5,9 @@
 @section('content')
     <div class="page-head">
         <div>
+            <span class="eyebrow">Operasional · Konsumen</span>
             <h1>Kelola Pelanggan</h1>
-            <p class="muted">{{ $customers->count() }} pelanggan terdaftar</p>
+            <p class="muted">{{ $customers->total() }} pelanggan terdaftar</p>
         </div>
         <form method="get" class="inline-form">
             <input class="input" type="text" name="q" value="{{ $q }}" placeholder="Cari nama / email...">
@@ -32,7 +33,7 @@
             @forelse($customers as $customer)
                 <tr>
                     <td><strong>{{ $customer->name }}</strong></td>
-                    <td>{{ $customer->email }}</td>
+                    <td class="nowrap">{{ $customer->email }}</td>
                     <td>{{ $customer->phone ?? '—' }}</td>
                     <td>{{ $customer->child_school_level ?? '—' }}</td>
                     <td>{{ $customer->orders_count }}</td>
@@ -55,5 +56,7 @@
             @endforelse
             </tbody>
         </table>
+
+        <div class="table-foot">{{ $customers->links() }}</div>
     </div>
 @endsection

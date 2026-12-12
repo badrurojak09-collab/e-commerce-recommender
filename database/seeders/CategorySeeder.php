@@ -18,7 +18,8 @@ class CategorySeeder extends Seeder
             ['name' => 'Dasi', 'school_level' => 'Umum', 'description' => 'Dasi sekolah untuk SD, SMP, dan SMA.'],
             ['name' => 'Topi', 'school_level' => 'Umum', 'description' => 'Topi sekolah dan topi pramuka.'],
             ['name' => 'Ikat Pinggang', 'school_level' => 'Umum', 'description' => 'Ikat pinggang sekolah pria dan wanita.'],
-            ['name' => 'Kaus Kaki', 'school_level' => 'Umum', 'description' => 'Kaus kaki putih pendek dan panjang.'],
+            ['name' => 'Kaus Kaki', 'school_level' => 'Umum', 'description' => 'Kaus kaki putih pendek, sedang, dan panjang.'],
+            ['name' => 'Sepatu', 'school_level' => 'Umum', 'description' => 'Sepatu sekolah SD, SMP, dan SMA.'],
         ];
 
         foreach ($categories as $category) {
