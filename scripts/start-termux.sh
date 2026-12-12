@@ -34,6 +34,6 @@ echo "== Aplikasi (port 8000)"
 cd "$APP_DIR"
 echo "   Buka http://localhost:8000 di browser HP."
 echo "   Tekan Ctrl+C untuk berhenti."
-# Beberapa worker agar satu halaman tidak menunggu halaman lain.
-export PHP_CLI_SERVER_WORKERS=4
+# Satu worker lebih hemat RAM. Pakai WORKERS=2 bila RAM HP lega.
+export PHP_CLI_SERVER_WORKERS="${WORKERS:-1}"
 exec php artisan serve --host=0.0.0.0 --port=8000
