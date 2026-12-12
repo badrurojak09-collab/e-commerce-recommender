@@ -7,7 +7,11 @@ set -uo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-termux-wake-lock || true
+if termux-wake-lock 2>/dev/null; then
+    echo "== Wake lock aktif. Android tidak akan menghentikan server."
+else
+    echo "== Wake lock gagal. Pasang paket termux-tools dan izinkan notifikasi Termux."
+fi
 
 echo "== MariaDB"
 if ! pgrep -x mariadbd >/dev/null 2>&1; then
@@ -30,4 +34,6 @@ echo "== Aplikasi (port 8000)"
 cd "$APP_DIR"
 echo "   Buka http://localhost:8000 di browser HP."
 echo "   Tekan Ctrl+C untuk berhenti."
+# Beberapa worker agar satu halaman tidak menunggu halaman lain.
+export PHP_CLI_SERVER_WORKERS=4
 exec php artisan serve --host=0.0.0.0 --port=8000
