@@ -25,7 +25,7 @@ dihitung dari data (hasil *holdout split*), bukan angka tetap.
 | Lapisan | Teknologi |
 | --- | --- |
 | Web (SSR) | Laravel 10 + Blade, session auth, middleware peran |
-| Database | MySQL 8 (satu database untuk data transaksional & tabel rekomendasi) |
+| Database | MySQL 8 (satu database untuk data transaksional & tabel rekomendasi); SQLite didukung untuk uji lokal di HP |
 | Engine rekomendasi | Python 3.10 + FastAPI + pandas + numpy (PyMySQL) |
 | Tampilan | CSS kustom (`public/css/app.css`), responsif, tanpa build step |
 | Penyimpanan foto | Disk `public` Laravel (`storage/app/public`) + `storage:link` |
@@ -59,6 +59,9 @@ sh ./scripts/start.sh     # jalankan MySQL + engine + web
 ```
 
 Atau lewat npm script: `npm run setup`, lalu `npm run dev`.
+
+**Menjalankan di HP Android (Termux, SQLite, tanpa komputer):** lihat
+[docs/TUTORIAL-ANDROID-TERMUX.md](docs/TUTORIAL-ANDROID-TERMUX.md).
 
 `start.sh` menjalankan web pada `0.0.0.0:$PORT` (default `8001`, yaitu port yang
 diekspos lingkungan) dan engine pada loopback `127.0.0.1:8002`. Skrip juga
