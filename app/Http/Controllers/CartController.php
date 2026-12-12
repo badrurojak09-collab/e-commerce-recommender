@@ -58,6 +58,34 @@ class CartController extends Controller
         }
     }
 
+    public function buyNow(Request $request)
+    {
+        $validated = $request->validate([
+            'variant_id' => ['required', 'integer', 'exists:product_variants,id'],
+            'qty' => ['required', 'integer', 'min:1', 'max:99'],
+        ]);
+
+        try {
+            $this->cart->buyNow((int) $validated['variant_id'], (int) $validated['qty']);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'redirect' => route('checkout.show', [], false),
+                    'message' => 'Menuju checkout.',
+                ]);
+            }
+
+            return redirect()->route('checkout.show');
+        } catch (\InvalidArgumentException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
+            }
+
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
     public function update(Request $request, int $variantId)
     {
         $validated = $request->validate([

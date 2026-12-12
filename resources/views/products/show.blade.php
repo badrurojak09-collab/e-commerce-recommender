@@ -135,8 +135,11 @@
                                 <label class="field-label" for="qty">Jumlah</label>
                                 <input class="input input-qty" type="number" id="qty" name="qty" value="1" min="1" max="99"
                                        data-qty-input>
-                                <button class="btn btn-primary" type="submit" @disabled(!$hasStock) data-add-submit>
+                                <button class="btn" type="submit" @disabled(!$hasStock) data-add-submit>
                                     Tambah ke Keranjang
+                                </button>
+                                <button class="btn btn-primary" type="submit" formaction="{{ route('buy.now') }}" @disabled(!$hasStock) data-buy-now>
+                                    Beli Sekarang
                                 </button>
                             </div>
                             <p class="field-error {{ $hasStock ? 'is-hidden' : '' }}" data-stock-note>

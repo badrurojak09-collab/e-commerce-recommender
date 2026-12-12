@@ -19,7 +19,9 @@ class CheckoutController extends Controller
 
     public function show()
     {
-        $items = $this->cart->items();
+        $buyNow = session()->get(\App\Services\CartService::BUY_NOW_KEY, []);
+        $key = !empty($buyNow) ? \App\Services\CartService::BUY_NOW_KEY : \App\Services\CartService::SESSION_KEY;
+        $items = $this->cart->items($key);
 
         if (empty($items)) {
             return redirect()->route('cart.index')->with('error', 'Keranjang masih kosong.');
@@ -29,7 +31,7 @@ class CheckoutController extends Controller
 
         return view('checkout.show', [
             'items' => $items,
-            'total' => $this->cart->total(),
+            'total' => $this->cart->total($key),
             'addresses' => $user->addresses()->orderByDesc('is_default')->latest()->get(),
             'defaultAddress' => $user->address,
             'recommendations' => $this->recommendation->forCart(
@@ -80,17 +82,24 @@ class CheckoutController extends Controller
             ]);
         }
 
+        $buyNow = session()->get(\App\Services\CartService::BUY_NOW_KEY, []);
+        $cartData = !empty($buyNow) ? $buyNow : session()->get(\App\Services\CartService::SESSION_KEY, []);
+
         try {
             $order = $this->orders->placeOrder(
                 $user,
-                session()->get('cart', []),
+                $cartData,
                 $address->summary(),
             );
         } catch (\InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage())->withInput();
         }
 
-        $this->cart->clear();
+        if (!empty($buyNow)) {
+            $this->cart->clearBuyNow();
+        } else {
+            $this->cart->clear();
+        }
 
         return redirect()
             ->route('orders.show', $order)

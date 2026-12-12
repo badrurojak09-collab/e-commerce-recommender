@@ -6,14 +6,15 @@ use App\Models\ProductVariant;
 
 class CartService
 {
-    protected const SESSION_KEY = 'cart';
+    public const SESSION_KEY = 'cart';
+    public const BUY_NOW_KEY = 'buy_now';
 
     /**
      * @return array<int, array{variant: ProductVariant, qty: int, subtotal: float}>
      */
-    public function items(): array
+    public function items(string $key = self::SESSION_KEY): array
     {
-        $cart = session()->get(self::SESSION_KEY, []);
+        $cart = session()->get($key, []);
         if (empty($cart)) {
             return [];
         }
@@ -27,7 +28,7 @@ class CartService
         foreach ($cart as $variantId => $qty) {
             $variant = $variants->get($variantId);
             if (!$variant) {
-                session()->forget([self::SESSION_KEY . '.' . $variantId]);
+                session()->forget([$key . '.' . $variantId]);
                 continue;
             }
 
@@ -96,8 +97,37 @@ class CartService
         return array_sum(session()->get(self::SESSION_KEY, []));
     }
 
-    public function total(): float
+    public function total(string $key = self::SESSION_KEY): float
     {
-        return array_sum(array_column($this->items(), 'subtotal'));
+        return array_sum(array_column($this->items($key), 'subtotal'));
+    }
+
+    /**
+     * Simpan satu produk untuk dibeli langsung (Beli Sekarang), tanpa mengubah keranjang.
+     */
+    public function buyNow(int $variantId, int $qty = 1): void
+    {
+        $variant = ProductVariant::with('product')->find($variantId);
+
+        if (!$variant || !$variant->is_active || !$variant->product || !$variant->product->is_active) {
+            throw new \InvalidArgumentException('Produk tidak tersedia.');
+        }
+
+        $qty = max(1, $qty);
+        if ($qty > $variant->stock) {
+            throw new \InvalidArgumentException('Jumlah melebihi stok yang tersedia (' . $variant->stock . ').');
+        }
+
+        session()->put(self::BUY_NOW_KEY, [$variantId => $qty]);
+    }
+
+    public function clearBuyNow(): void
+    {
+        session()->forget(self::BUY_NOW_KEY);
+    }
+
+    public function hasBuyNow(): bool
+    {
+        return !empty(session()->get(self::BUY_NOW_KEY, []));
     }
 }

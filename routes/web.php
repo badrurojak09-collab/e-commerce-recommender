@@ -59,6 +59,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/keranjang', [CartController::class, 'index'])->name('cart.index');
     Route::post('/keranjang', [CartController::class, 'add'])->name('cart.add');
+    Route::post('/beli-sekarang', [CartController::class, 'buyNow'])->name('buy.now');
     Route::patch('/keranjang/{variantId}', [CartController::class, 'update'])->name('cart.update');
     Route::delete('/keranjang/{variantId}', [CartController::class, 'destroy'])->name('cart.destroy');
 

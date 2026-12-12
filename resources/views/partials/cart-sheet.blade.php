@@ -23,8 +23,11 @@
 
             <p class="field-error" data-sheet-note hidden></p>
 
-            <button class="btn btn-primary btn-block mt-2" type="button" data-sheet-add>
+            <button class="btn btn-block mt-2" type="button" data-sheet-add>
                 Tambah ke Keranjang
+            </button>
+            <button class="btn btn-primary btn-block mt-2" type="button" data-sheet-buy>
+                Beli Sekarang
             </button>
             <a class="btn btn-ghost btn-block" href="{{ route('cart.index') }}">Lihat keranjang</a>
         </div>

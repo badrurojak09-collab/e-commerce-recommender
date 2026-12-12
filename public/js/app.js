@@ -67,6 +67,31 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function buyNow(variantId, qty) {
+        var body = new FormData();
+        body.append('_token', csrf);
+        body.append('variant_id', variantId);
+        body.append('qty', qty);
+
+        return fetch('/beli-sekarang', {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: body,
+            credentials: 'same-origin'
+        }).then(function (response) {
+            return response.json().catch(function () { return {}; }).then(function (data) {
+                if (!response.ok || !data.ok) {
+                    throw new Error(data.message || 'Gagal memproses pembelian.');
+                }
+                toast('Menuju checkout...');
+                return data;
+            });
+        });
+    }
+
     // Pemilih varian di halaman produk: tambah ke keranjang tanpa pindah halaman.
     document.querySelectorAll('form[data-variant-picker]').forEach(function (form) {
         var colorInputs = form.querySelectorAll('input[name="color_choice"]');
@@ -74,6 +99,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var colorName = form.querySelector('[data-color-name]');
         var qtyInput = form.querySelector('[data-qty-input]');
         var submitButton = form.querySelector('[data-add-submit]');
+        var buyButton = form.querySelector('[data-buy-now]');
         var stockNote = form.querySelector('[data-stock-note]');
 
         // Batasi jumlah sesuai stok ukuran yang sedang dipilih.
@@ -163,21 +189,29 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             var qty = qtyInput ? parseInt(qtyInput.value, 10) || 1 : 1;
-            var label = submitButton ? submitButton.textContent : '';
+            var isBuyNow = event.submitter && event.submitter.hasAttribute('data-buy-now');
+            var activeButton = isBuyNow ? buyButton : submitButton;
+            var originalLabel = activeButton ? activeButton.textContent : '';
 
-            if (submitButton) {
-                submitButton.disabled = true;
-                submitButton.textContent = 'Menambahkan...';
+            if (activeButton) {
+                activeButton.disabled = true;
+                activeButton.textContent = isBuyNow ? 'Memproses...' : 'Menambahkan...';
             }
 
-            postCart(checked.value, qty)
+            var request = isBuyNow ? buyNow(checked.value, qty) : postCart(checked.value, qty);
+            request
+                .then(function (data) {
+                    if (isBuyNow) {
+                        window.location.href = (data && data.redirect) ? data.redirect : '/checkout';
+                    }
+                })
                 .catch(function (error) {
                     toast(error.message, true);
                 })
                 .finally(function () {
-                    if (submitButton) {
-                        submitButton.disabled = false;
-                        submitButton.textContent = label;
+                    if (activeButton) {
+                        activeButton.disabled = false;
+                        activeButton.textContent = originalLabel;
                         syncAvailability();
                     }
                 });
@@ -193,6 +227,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var sizesWrap = sheet.querySelector('[data-sheet-sizes]');
         var qtyField = sheet.querySelector('[data-sheet-qty]');
         var addButton = sheet.querySelector('[data-sheet-add]');
+        var buyNowButton = sheet.querySelector('[data-sheet-buy]');
         var note = sheet.querySelector('[data-sheet-note]');
         var data = null;
         var currentColor = null;
@@ -223,6 +258,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 qtyField.value = max;
             }
             addButton.disabled = !variant || variant.stock < 1;
+            if (buyNowButton) {
+                buyNowButton.disabled = !variant || variant.stock < 1;
+            }
             note.hidden = !!(variant && variant.stock > 0);
             if (!variant || variant.stock < 1) {
                 note.textContent = 'Ukuran ini sedang habis. Pilih ukuran lain.';
@@ -392,6 +430,33 @@ document.addEventListener('DOMContentLoaded', function () {
                     addButton.textContent = 'Tambah ke Keranjang';
                 });
         });
+
+        if (buyNowButton) {
+            buyNowButton.addEventListener('click', function () {
+                var variant = currentVariant();
+                if (!variant) {
+                    return;
+                }
+
+                var qty = parseInt(qtyField.value, 10) || 1;
+                buyNowButton.disabled = true;
+                buyNowButton.textContent = 'Memproses...';
+
+                buyNow(variant.id, qty)
+                    .then(function (data) {
+                        closeSheet();
+                        window.location.href = (data && data.redirect) ? data.redirect : '/checkout';
+                    })
+                    .catch(function (error) {
+                        note.hidden = false;
+                        note.textContent = error.message;
+                    })
+                    .finally(function () {
+                        buyNowButton.disabled = false;
+                        buyNowButton.textContent = 'Beli Sekarang';
+                    });
+            });
+        }
     }
 
     // Checkout: isi alamat baru otomatis memilih opsi "alamat baru".
