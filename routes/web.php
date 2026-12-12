@@ -7,7 +7,9 @@ use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\RatingController as AdminRatingController;
 use App\Http\Controllers\Admin\RecommendationController as AdminRecommendationController;
+use App\Http\Controllers\Admin\RoleController as AdminRoleController;
 use App\Http\Controllers\Admin\StockController as AdminStockController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CartController;
@@ -63,7 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/rekomendasi', [RecommendationController::class, 'index'])->name('recommendations.index');
 });
 
-// Administrator
+// Administrator dan Pemilik (owner)
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
@@ -86,4 +88,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('rekomendasi', [AdminRecommendationController::class, 'index'])->name('rekomendasi.index');
     Route::post('rekomendasi/retrain', [AdminRecommendationController::class, 'retrain'])->name('rekomendasi.retrain');
     Route::get('rekomendasi/export', [AdminRecommendationController::class, 'export'])->name('rekomendasi.export');
+
+    // Pemilik (owner): kelola pengguna dan peran
+    Route::middleware('owner')->group(function () {
+        Route::get('pengguna', [AdminUserController::class, 'index'])->name('pengguna.index');
+        Route::post('pengguna', [AdminUserController::class, 'store'])->name('pengguna.store');
+        Route::get('peran', [AdminRoleController::class, 'index'])->name('peran.index');
+        Route::post('peran', [AdminRoleController::class, 'store'])->name('peran.store');
+    });
 });

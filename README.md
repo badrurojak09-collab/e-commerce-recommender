@@ -4,11 +4,14 @@ Aplikasi e-commerce seragam sekolah (SD/SMP/SMA) untuk **Toko Sinar Jaya** yang
 dilengkapi mesin rekomendasi **Item-Based Collaborative Filtering** sebagai
 topik skripsi.
 
-Sistem memiliki dua aktor:
+Sistem memiliki tiga aktor:
 
 - **Konsumen** — belanja, checkout, memberi rating, menerima rekomendasi.
 - **Administrator** — kelola produk/kategori/stok, transaksi, pelanggan, rating,
-  dan memantau sertа melatih ulang model rekomendasi.
+  dan memantau serta melatih ulang model rekomendasi.
+- **Pemilik (Owner)** — semua akses administrator, ditambah menambah pengguna
+  baru (peran admin atau pelanggan) dan menambah peran baru di halaman
+  `/admin/pengguna` dan `/admin/peran`.
 
 Rekomendasi bersifat *item-based*: kemiripan antar produk dihitung dengan
 **Adjusted Cosine Similarity**, prediksi rating dengan **Weighted Sum**, dan
@@ -71,6 +74,7 @@ php artisan migrate:fresh --seed                 # reset skema + data contoh
 
 | Peran | Email | Password |
 | --- | --- | --- |
+| Pemilik (Owner) | `owner@sinarjaya.test` | `password` |
 | Administrator | `admin@sinarjaya.test` | `password` |
 | Konsumen | `budi@sinarjaya.test` | `password` |
 
@@ -88,6 +92,7 @@ Selebihnya (`siti@`, `andi@`, `dewi@`, dst. `@sinarjaya.test`) juga `password`.
 | Rekomendasi personal | `/rekomendasi` |
 | Profil | `/profil` |
 | Dashboard & panel admin | `/admin`, `/admin/rekomendasi` |
+| Kelola pengguna & peran (owner) | `/admin/pengguna`, `/admin/peran` |
 
 ---
 
@@ -179,7 +184,7 @@ app/
   Http/Controllers/          # Home, Catalog, Product, Cart, Checkout, Order, Rating, Profile
   Http/Controllers/Auth/     # Login, Register
   Http/Controllers/Admin/    # Dashboard, Product, Category, Stock, Order, Customer, Rating, Recommendation
-  Http/Middleware/EnsureUserIsAdmin.php
+  Http/Middleware/EnsureUserIsAdmin.php, EnsureUserIsOwner.php
   Models/                    # Eloquent + relasi
   Services/                  # CartService, OrderService, ColdStartService, RecommendationService
 database/migrations|seeders/

@@ -34,9 +34,32 @@ class User extends Authenticatable
         'is_active' => 'boolean',
     ];
 
+    public function roleModel()
+    {
+        return $this->belongsTo(Role::class, 'role', 'name');
+    }
+
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return $this->role === Role::ADMIN;
+    }
+
+    public function isOwner(): bool
+    {
+        return $this->role === Role::OWNER;
+    }
+
+    /**
+     * Admin dan owner sama-sama boleh masuk panel admin.
+     */
+    public function hasAdminAccess(): bool
+    {
+        return $this->isAdmin() || $this->isOwner();
+    }
+
+    public function roleLabel(): string
+    {
+        return Role::labelFor($this->role);
     }
 
     public function orders()

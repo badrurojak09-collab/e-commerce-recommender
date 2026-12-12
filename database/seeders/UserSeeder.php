@@ -11,6 +11,18 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         User::firstOrCreate(
+            ['email' => 'owner@sinarjaya.test'],
+            [
+                'name' => 'Pemilik Sinar Jaya',
+                'password' => Hash::make('password'),
+                'role' => 'owner',
+                'phone' => '081200000010',
+                'address' => 'Jl. Merdeka No. 1, Bandung',
+                'is_active' => true,
+            ]
+        );
+
+        User::firstOrCreate(
             ['email' => 'admin@sinarjaya.test'],
             [
                 'name' => 'Administrator Sinar Jaya',

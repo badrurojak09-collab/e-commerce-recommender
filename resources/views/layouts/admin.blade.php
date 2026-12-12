@@ -39,6 +39,11 @@
         <a href="{{ route('admin.rating.index') }}" class="{{ request()->routeIs('admin.rating.*') ? 'active' : '' }}">Rating</a>
         <span class="sidebar-label">Penelitian</span>
         <a href="{{ route('admin.rekomendasi.index') }}" class="{{ request()->routeIs('admin.rekomendasi.*') ? 'active' : '' }}">Recommendation Engine</a>
+        @if(auth()->user()->isOwner())
+            <span class="sidebar-label">Pemilik</span>
+            <a href="{{ route('admin.pengguna.index') }}" class="{{ request()->routeIs('admin.pengguna.*') ? 'active' : '' }}">Pengguna</a>
+            <a href="{{ route('admin.peran.index') }}" class="{{ request()->routeIs('admin.peran.*') ? 'active' : '' }}">Peran</a>
+        @endif
     </aside>
 
     <main class="admin-main">

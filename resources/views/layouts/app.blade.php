@@ -27,7 +27,7 @@
                 <a href="{{ route('recommendations.index') }}" class="{{ request()->routeIs('recommendations.*') ? 'active' : '' }}">Rekomendasi</a>
                 <a href="{{ route('orders.index') }}" class="{{ request()->routeIs('orders.*') ? 'active' : '' }}">Pesanan</a>
                 <a href="{{ route('profile.edit') }}" class="{{ request()->routeIs('profile.*') ? 'active' : '' }}">Profil</a>
-                @if(auth()->user()->isAdmin())
+                @if(auth()->user()->hasAdminAccess())
                     <a href="{{ route('admin.dashboard') }}" class="nav-admin">Admin</a>
                 @endif
                 <a href="{{ route('cart.index') }}" class="cart-link">

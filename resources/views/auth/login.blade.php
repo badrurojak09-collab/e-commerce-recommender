@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Masuk — Toko Sinar Jaya')
+@section('title', 'Login — Toko Sinar Jaya')
 
 @section('content')
     <div class="container container-narrow">
         <div class="card form-card auth-card">
-            <h1>Masuk</h1>
+            <h1>Login</h1>
             <p class="muted">Gunakan akun Konsumen atau Administrator Anda.</p>
 
             <form method="post" action="{{ route('login.attempt') }}">
@@ -21,7 +21,7 @@
                     <input type="checkbox" name="remember" value="1"> Ingat saya
                 </label>
 
-                <button class="btn btn-primary btn-block" type="submit">Masuk</button>
+                <button class="btn btn-primary btn-block" type="submit">Login</button>
             </form>
 
             <p class="muted small center">

@@ -36,7 +36,7 @@ class LoginController extends Controller
             return redirect()->intended($request->input('returnTo'));
         }
 
-        if ($user->isAdmin()) {
+        if ($user->hasAdminAccess()) {
             return redirect()->intended(route('admin.dashboard'));
         }
 
