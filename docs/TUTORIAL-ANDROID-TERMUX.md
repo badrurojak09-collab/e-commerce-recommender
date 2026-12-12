@@ -21,6 +21,44 @@ Hasil akhir: aplikasi terbuka di browser HP pada `http://127.0.0.1:8000`.
 
 ---
 
+## Jalur cepat: satu perintah
+
+Bagian ini memasang aplikasi **dan** mesin rekomendasi dengan MySQL. Cocok
+bila Anda ingin semuanya langsung jalan. Langkah rincinya ada di bagian 1–11
+dan lampiran bila Anda mau memasang manual.
+
+1. Pasang **Termux** dari F-Droid: `https://f-droid.org/packages/com.termux/`.
+   Bila tautan itu tidak bisa dibuka, pakai GitHub releases:
+   `https://github.com/termux/termux-app/releases`.
+   Jangan pakai Termux dari Play Store.
+2. Buka Termux, lalu jalankan:
+
+```bash
+pkg update -y && pkg install -y git
+mkdir -p ~/proyek && cd ~/proyek
+git clone https://github.com/badrurojak09-collab/e-commerce-recommender.git
+cd e-commerce-recommender
+bash scripts/setup-termux.sh
+```
+
+3. Setelah selesai, nyalakan aplikasi:
+
+```bash
+bash scripts/start-termux.sh
+```
+
+4. Buka `http://localhost:8000` di browser HP.
+
+Skrip `setup-termux.sh` memasang PHP, Composer, MariaDB, dan Python,
+menyiapkan database `sinar_jaya`, mengisi data contoh, lalu memasang
+dependensi mesin rekomendasi. Skrip ini aman dijalankan ulang.
+
+Akun contoh: `owner@sinarjaya.test` (pemilik), `admin@sinarjaya.test`
+(administrator), dan `budi@sinarjaya.test` (konsumen). Semua memakai
+kata sandi `password`.
+
+---
+
 ## 1. Siapkan Termux
 
 1. Pasang **Termux** dari **F-Droid** atau **GitHub releases**
