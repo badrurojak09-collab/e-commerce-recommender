@@ -173,15 +173,23 @@ ok "ekstensi PHP lengkap"
 
 if [ ! -f vendor/autoload.php ]; then
     step 1b "Folder vendor/ belum ada, mencoba composer install"
+    # --no-scripts dipakai karena banyak shared hosting mematikan proc_open,
+    # sehingga Composer tidak bisa menjalankan 'artisan package:discover'.
     if command -v composer >/dev/null 2>&1; then
-        run composer install --no-dev --optimize-autoloader --no-interaction
+        run composer install --no-scripts --no-dev --optimize-autoloader --no-interaction
     elif [ -f composer.phar ]; then
-        run "$PHP" composer.phar install --no-dev --optimize-autoloader --no-interaction
+        run "$PHP" composer.phar install --no-scripts --no-dev --optimize-autoloader --no-interaction
     else
         fail "vendor/ tidak ada dan Composer tidak ditemukan. Unggah folder vendor/ dari komputer lokal."
     fi
 fi
 ok "vendor/ tersedia"
+
+if [ ! -f bootstrap/cache/packages.php ] && [ "$DRY_RUN" -eq 0 ]; then
+    if ! "$PHP" artisan package:discover >/dev/null 2>&1; then
+        printf '     catatan: package:discover gagal, Laravel akan membuatnya sendiri saat halaman pertama dibuka.\n'
+    fi
+fi
 
 # ---------------------------------------------------------------------------
 # 2. Kumpulkan pengaturan
