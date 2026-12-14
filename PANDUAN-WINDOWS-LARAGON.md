@@ -394,6 +394,46 @@ latih ulang model (langkah 8) agar model cocok dengan data terbaru.
 
 ---
 
+## 12a. Memperbarui aplikasi ke versi terbaru
+
+Bila aplikasi sudah terpasang dari zip lama dan ingin disamakan dengan kode
+terbaru di GitHub, cukup **klik dua kali `update-windows.bat`** di folder
+proyek (`C:\laragon\www\sinar-jaya`). Tidak perlu mengunduh zip baru atau
+memasang ulang.
+
+Yang dilakukan skrip:
+
+1. mengunduh kode terbaru dari GitHub (cabang `main`);
+2. menyimpan salinan `.env` ke `..\.env.backup`;
+3. menjaga database, foto produk, `vendor\`, dan `.venv` tetap utuh;
+4. menjalankan migrasi tabel baru, `storage:link`, dan `optimize:clear`.
+
+Syarat: koneksi internet aktif, **Git for Windows** terpasang (Laragon Full
+sudah menyertakannya), dan MySQL Laragon menyala (**Start All**).
+
+Setelah selesai: klik dua kali `jalankan-engine.bat`, buka
+<http://sinar-jaya.test>, lalu tekan **Ctrl + F5** agar tampilan baru muncul.
+
+Alternatif lewat terminal (Git Bash / Linux / macOS):
+
+```bash
+sh ./scripts/update.sh
+```
+
+Bila skrip melaporkan PHP tidak ditemukan, buka **Menu → Terminal** Laragon lalu
+jalankan:
+
+```bat
+php artisan migrate --force
+php artisan storage:link
+php artisan optimize:clear
+```
+
+> Perubahan manual pada **kode** akan tertimpa oleh versi GitHub. Data
+> (database, foto produk, `.env`) tidak tersentuh.
+
+---
+
 ## 13. Akun bawaan setelah `migrate --seed`
 
 | Peran | Email | Password |
