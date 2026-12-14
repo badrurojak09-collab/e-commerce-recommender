@@ -20,9 +20,14 @@ use RuntimeException;
  *   Load rating → Data cleaning → User-Item Matrix → Adjusted Cosine Similarity
  *   → simpan offline similarity ke item_similarities → Weighted Sum → MAE.
  *
- * Perbedaan kecil yang disengaja:
- * - Pemilihan rating holdout untuk MAE memakai mt_srand(42) + mt_rand(),
- *   karena numpy.random.default_rng(42) tidak bisa ditiru persis di PHP.
+ * Training dijalankan BERTAHAP. Setiap permintaan hanya mengerjakan sebagian
+ * pekerjaan (default 12 detik), menyimpan kemajuannya di cache, lalu berhenti.
+ * Permintaan berikutnya melanjutkan dari titik terakhir. Dengan begitu batas
+ * waktu PHP di shared hosting (sering 30–60 detik) tidak memotong training.
+ *
+ * Perbedaan kecil yang disengaja dibanding engine Python:
+ * - Rating holdout untuk MAE dipilih dengan crc32(user_id) agar hasil sama
+ *   setiap kali dan tetap bisa dilanjutkan antar permintaan.
  * - Berkas CSV matrix ditulis ke storage/app/recommendation/.
  */
 class LocalRecommendationEngine
@@ -36,7 +41,18 @@ class LocalRecommendationEngine
     /** Minimum rating agar training bisa dijalankan (sama dengan engine Python). */
     public const MIN_RATINGS = 5;
 
-    protected const TRAINING_FLAG = 'recommendation:trained:running';
+    /** Penanda bahwa training sedang berjalan (dibaca halaman admin). */
+    public const TRAINING_FLAG = 'recommendation:training:running';
+
+    protected const STATE_KEY = 'recommendation:training:state';
+
+    protected const LOCK_KEY = 'recommendation:training:lock';
+
+    /** Jumlah produk yang diproses per langkah similarity. */
+    protected const SIMILARITY_CHUNK = 8;
+
+    /** Jumlah pengguna yang diproses per langkah evaluasi MAE. */
+    protected const EVALUATE_CHUNK = 25;
 
     /** @var array<int, array<int, float>>|null */
     protected ?array $matrix = null;
@@ -58,6 +74,7 @@ class LocalRecommendationEngine
     public function status(): array
     {
         $model = RecommendationModel::activeModel();
+        $progress = $this->progress();
 
         if ($model === null) {
             return [
@@ -69,6 +86,8 @@ class LocalRecommendationEngine
                 'mae' => null,
                 'trained_at' => null,
                 'training_in_progress' => $this->isTraining(),
+                'training_progress' => $progress['progress'] ?? 0,
+                'training_phase' => $progress['phase'] ?? null,
                 'total_users' => 0,
                 'total_products' => 0,
                 'total_ratings' => 0,
@@ -84,6 +103,8 @@ class LocalRecommendationEngine
             'mae' => $model->mae === null ? null : (float) $model->mae,
             'trained_at' => $model->training_finished_at?->toIso8601String(),
             'training_in_progress' => $this->isTraining(),
+            'training_progress' => $progress['progress'] ?? 0,
+            'training_phase' => $progress['phase'] ?? null,
             'total_users' => (int) $model->total_users,
             'total_products' => (int) $model->total_products,
             'total_ratings' => (int) $model->total_ratings,
@@ -121,6 +142,18 @@ class LocalRecommendationEngine
     public function isTraining(): bool
     {
         return Cache::has(self::TRAINING_FLAG);
+    }
+
+    /**
+     * Kemajuan training yang sedang berjalan (null bila tidak ada).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function progress(): ?array
+    {
+        $state = $this->state();
+
+        return $state === null ? null : $this->summary($state);
     }
 
     /* ---------------------------------------------------------------------
@@ -272,23 +305,67 @@ class LocalRecommendationEngine
     }
 
     /* ---------------------------------------------------------------------
-     | Training
+     | Training bertahap
      | ------------------------------------------------------------------ */
 
     /**
-     * Latih model baru secara sinkron (aman dijalankan dari tombol admin,
-     * command artisan, maupun cron di shared hosting).
+     * Jalankan atau lanjutkan training selama $budget detik.
+     *
+     * Aman dipanggil berulang: bila state training masih ada, pekerjaan
+     * dilanjutkan dari titik terakhir, bukan dimulai dari awal.
+     *
+     * @return array<string, mixed> ringkasan (lihat summary())
+     */
+    public function train(?int $triggeredBy = null, ?float $budgetSeconds = null): array
+    {
+        $budget = $budgetSeconds ?? (float) config('services.recommendation.train_budget', 12.0);
+
+        // Shared hosting kadang membatasi waktu eksekusi; longgarkan bila boleh.
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(0);
+        }
+        if (function_exists('ignore_user_abort')) {
+            @ignore_user_abort(true);
+        }
+
+        $lock = Cache::lock(self::LOCK_KEY, 300);
+
+        if (!$lock->get()) {
+            // Permintaan lain sedang mengerjakan bagiannya; jangan dijalankan ganda.
+            return $this->summary($this->state() ?? []);
+        }
+
+        try {
+            $state = $this->state();
+
+            // State bisa tertinggal dari database lain atau setelah migrate:fresh.
+            // Bila modelnya tidak ada, mulai dari awal agar tidak gagal foreign key.
+            if ($state !== null && !$this->stateIsUsable($state)) {
+                $this->forgetState();
+                $state = null;
+            }
+
+            if ($state === null) {
+                $state = $this->beginTraining($triggeredBy);
+            }
+
+            return $this->advance($state, $budget);
+        } catch (\Throwable $exception) {
+            $this->failTraining($exception);
+
+            throw $exception;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Siapkan model baru dan state awal training.
      *
      * @return array<string, mixed>
      */
-    public function train(?int $triggeredBy = null): array
+    protected function beginTraining(?int $triggeredBy): array
     {
-        if ($this->isTraining()) {
-            throw new RuntimeException('Training sedang berjalan. Tunggu sampai selesai.');
-        }
-
-        Cache::put(self::TRAINING_FLAG, true, 900);
-
         $model = RecommendationModel::create([
             'version' => $this->nextVersion(),
             'algorithm' => self::ALGORITHM,
@@ -309,44 +386,59 @@ class LocalRecommendationEngine
             }
 
             $matrix = $this->matrixFromRatings($ratings);
-            $similarity = $this->computeSimilarity($matrix);
 
-            if ($similarity === []) {
+            if ($matrix === []) {
                 throw new RuntimeException('Similarity matrix kosong — periksa data rating.');
             }
 
-            [$mae, $samples] = $this->evaluate($matrix, $similarity);
-
-            $pairs = $this->storeSimilarities((int) $model->id, $similarity);
-            $matrixPath = $this->writeMatrixCsv($model->version, $similarity);
-
-            $productIds = [];
-            foreach ($ratings as $row) {
-                $productIds[$row['product_id']] = true;
+            $means = [];
+            foreach ($matrix as $userId => $items) {
+                $means[$userId] = array_sum($items) / max(1, count($items));
             }
 
-            $model->update([
-                'mae' => $mae === null ? null : round($mae, 6),
-                'total_users' => count($matrix),
-                'total_products' => count($productIds),
-                'total_ratings' => count($ratings),
-                'status' => 'active',
-                'matrix_path' => $matrixPath,
-                'training_finished_at' => now(),
-            ]);
+            $vectors = [];
+            foreach ($matrix as $userId => $items) {
+                foreach ($items as $productId => $rating) {
+                    $vectors[$productId][$userId] = $rating - $means[$userId];
+                }
+            }
 
-            return [
+            $norms = [];
+            foreach ($vectors as $productId => $vector) {
+                $sum = 0.0;
+                foreach ($vector as $value) {
+                    $sum += $value * $value;
+                }
+                $norms[$productId] = sqrt($sum);
+            }
+
+            $productIds = array_keys($vectors);
+            sort($productIds);
+
+            $state = [
                 'model_id' => (int) $model->id,
                 'version' => $model->version,
-                'mae' => $mae === null ? null : round($mae, 6),
-                'total_samples' => $samples,
-                'total_users' => count($matrix),
-                'total_products' => count($productIds),
-                'total_ratings' => count($ratings),
-                'similarity_pairs' => $pairs,
-                'matrix_path' => $matrixPath,
+                'phase' => 'similarity',
+                'cursor' => 0,
+                'evaluate_cursor' => 0,
+                'products' => $productIds,
+                'product_count' => count($productIds),
+                'user_count' => count($matrix),
+                'ratings_count' => count($ratings),
+                'pairs' => 0,
+                'error_sum' => 0.0,
+                'error_count' => 0,
+                'mae' => null,
+                'vectors' => $vectors,
+                'norms' => $norms,
+                'matrix' => $matrix,
                 'triggered_by' => $triggeredBy,
+                'started_at' => now()->toDateTimeString(),
             ];
+
+            $this->saveState($state);
+
+            return $state;
         } catch (\Throwable $exception) {
             $model->update([
                 'status' => 'failed',
@@ -354,9 +446,316 @@ class LocalRecommendationEngine
             ]);
 
             throw $exception;
-        } finally {
-            Cache::forget(self::TRAINING_FLAG);
         }
+    }
+
+    /**
+     * Kerjakan sebagian training, lalu simpan kemajuan.
+     *
+     * @param  array<string, mixed>  $state
+     * @return array<string, mixed>
+     */
+    protected function advance(array $state, float $budget): array
+    {
+        $startedAt = microtime(true);
+
+        while (true) {
+            $state = match ($state['phase'] ?? 'done') {
+                'similarity' => $this->stepSimilarity($state),
+                'evaluate' => $this->stepEvaluate($state),
+                'finalize' => $this->stepFinalize($state),
+                default => $state,
+            };
+
+            if (($state['phase'] ?? 'done') === 'done') {
+                return $this->summary($state);
+            }
+
+            $this->saveState($state);
+
+            if (microtime(true) - $startedAt >= $budget) {
+                return $this->summary($state);
+            }
+        }
+    }
+
+    /**
+     * Satu potong perhitungan adjusted cosine (beberapa produk sekaligus).
+     *
+     * @param  array<string, mixed>  $state
+     * @return array<string, mixed>
+     */
+    protected function stepSimilarity(array $state): array
+    {
+        $products = $state['products'];
+        $total = count($products);
+        $cursor = (int) $state['cursor'];
+        $end = min($total, $cursor + self::SIMILARITY_CHUNK);
+
+        $now = now();
+        $rows = [];
+
+        for ($i = $cursor; $i < $end && $i < $total; $i++) {
+            $a = $products[$i];
+            $normA = (float) ($state['norms'][$a] ?? 0.0);
+
+            if ($normA <= 0.0) {
+                continue;
+            }
+
+            for ($j = $i + 1; $j < $total; $j++) {
+                $b = $products[$j];
+                $normB = (float) ($state['norms'][$b] ?? 0.0);
+
+                if ($normB <= 0.0) {
+                    continue;
+                }
+
+                $dot = 0.0;
+                foreach ($state['vectors'][$a] as $userId => $value) {
+                    if (isset($state['vectors'][$b][$userId])) {
+                        $dot += $value * $state['vectors'][$b][$userId];
+                    }
+                }
+
+                $score = max(-1.0, min(1.0, $dot / ($normA * $normB)));
+
+                if ($score <= 0.0) {
+                    continue;
+                }
+
+                foreach ([[$a, $b], [$b, $a]] as [$productId, $otherId]) {
+                    $rows[] = [
+                        'model_id' => (int) $state['model_id'],
+                        'product_id' => (int) $productId,
+                        'similar_product_id' => (int) $otherId,
+                        'similarity_score' => round($score, 8),
+                        'created_at' => $now,
+                    ];
+                }
+            }
+        }
+
+        if ($rows !== []) {
+            // insertOrIgnore: aman bila permintaan sebelumnya sempat menyimpan
+            // sebagian baris sebelum state terbaru tersimpan.
+            DB::table('item_similarities')->insertOrIgnore($rows);
+            $state['pairs'] = (int) $state['pairs'] + count($rows);
+        }
+
+        $state['cursor'] = $end;
+
+        if ($end >= $total) {
+            $state['phase'] = 'evaluate';
+        }
+
+        return $state;
+    }
+
+    /**
+     * Satu potong evaluasi MAE (beberapa pengguna sekaligus).
+     *
+     * @param  array<string, mixed>  $state
+     * @return array<string, mixed>
+     */
+    protected function stepEvaluate(array $state): array
+    {
+        $users = array_keys($state['matrix']);
+        $total = count($users);
+        $cursor = (int) $state['evaluate_cursor'];
+        $end = min($total, $cursor + self::EVALUATE_CHUNK);
+
+        $held = [];
+
+        for ($index = $cursor; $index < $end; $index++) {
+            $userId = (int) $users[$index];
+            $ratings = $state['matrix'][$userId] ?? [];
+
+            if (count($ratings) < 2) {
+                continue;
+            }
+
+            $productIds = array_keys($ratings);
+            $pick = crc32('mae:' . $userId) % count($productIds);
+            $held[] = ['user_id' => $userId, 'product_id' => (int) $productIds[$pick]];
+        }
+
+        if ($held !== []) {
+            $rows = ItemSimilarity::query()
+                ->where('model_id', (int) $state['model_id'])
+                ->whereIn('product_id', array_column($held, 'product_id'))
+                ->get(['product_id', 'similar_product_id', 'similarity_score']);
+
+            $similarity = [];
+            foreach ($rows as $row) {
+                $similarity[(int) $row->product_id][(int) $row->similar_product_id] = (float) $row->similarity_score;
+            }
+
+            foreach ($held as $item) {
+                $ratings = $state['matrix'][$item['user_id']];
+                $actual = (float) $ratings[$item['product_id']];
+
+                if (!isset($similarity[$item['product_id']])) {
+                    continue;
+                }
+
+                $remaining = $ratings;
+                unset($remaining[$item['product_id']]);
+
+                $predicted = $this->predict($remaining, $similarity[$item['product_id']]);
+
+                if ($predicted === null) {
+                    continue;
+                }
+
+                $state['error_sum'] = (float) $state['error_sum'] + abs($actual - $predicted);
+                $state['error_count'] = (int) $state['error_count'] + 1;
+            }
+        }
+
+        $state['evaluate_cursor'] = $end;
+
+        if ($end >= $total) {
+            $state['mae'] = $state['error_count'] > 0
+                ? round((float) $state['error_sum'] / (int) $state['error_count'], 6)
+                : null;
+            $state['phase'] = 'finalize';
+        }
+
+        return $state;
+    }
+
+    /**
+     * Simpan hasil akhir: CSV matrix, status model, bersihkan state.
+     *
+     * @param  array<string, mixed>  $state
+     * @return array<string, mixed>
+     */
+    protected function stepFinalize(array $state): array
+    {
+        $model = RecommendationModel::find((int) $state['model_id']);
+
+        if ($model === null) {
+            throw new RuntimeException('Model training tidak ditemukan.');
+        }
+
+        $matrixPath = $this->writeMatrixCsv((string) $state['version'], (int) $state['model_id']);
+
+        $model->update([
+            'mae' => $state['mae'] === null ? null : round((float) $state['mae'], 6),
+            'total_users' => (int) $state['user_count'],
+            'total_products' => (int) $state['product_count'],
+            'total_ratings' => (int) $state['ratings_count'],
+            'status' => 'active',
+            'matrix_path' => $matrixPath,
+            'training_finished_at' => now(),
+        ]);
+
+        $this->forgetState();
+
+        $state['phase'] = 'done';
+
+        return $state;
+    }
+
+    /**
+     * Tandai model gagal dan bersihkan state training.
+     */
+    protected function failTraining(\Throwable $exception): void
+    {
+        $state = $this->state();
+
+        if ($state !== null && isset($state['model_id'])) {
+            RecommendationModel::where('id', (int) $state['model_id'])
+                ->where('status', 'training')
+                ->update([
+                    'status' => 'failed',
+                    'training_finished_at' => now(),
+                ]);
+        }
+
+        $this->forgetState();
+    }
+
+    /**
+     * State training hanya dipakai bila model training-nya masih ada.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    protected function stateIsUsable(array $state): bool
+    {
+        $modelId = (int) ($state['model_id'] ?? 0);
+
+        return $modelId > 0
+            && RecommendationModel::query()->whereKey($modelId)->where('status', 'training')->exists();
+    }
+
+    protected function forgetState(): void
+    {
+        Cache::forget(self::STATE_KEY);
+        Cache::forget(self::TRAINING_FLAG);
+    }
+
+    /**
+     * Ringkasan state untuk UI dan command.
+     *
+     * @param  array<string, mixed>  $state
+     * @return array<string, mixed>
+     */
+    protected function summary(array $state): array
+    {
+        $phase = $state['phase'] ?? 'done';
+        $progress = 0;
+
+        if ($phase === 'done') {
+            $progress = 100;
+        } elseif ($state !== [] && isset($state['product_count'], $state['user_count'])) {
+            $totalProducts = max(1, (int) $state['product_count']);
+            $totalUsers = max(1, (int) $state['user_count']);
+
+            if ($phase === 'similarity') {
+                $progress = (int) floor(((int) ($state['cursor'] ?? 0) / $totalProducts) * 85);
+            } elseif ($phase === 'evaluate') {
+                $progress = 85 + (int) floor(((int) ($state['evaluate_cursor'] ?? 0) / $totalUsers) * 14);
+            } else {
+                $progress = 99;
+            }
+        }
+
+        return [
+            'finished' => $phase === 'done',
+            'phase' => $phase,
+            'progress' => max(0, min(100, $progress)),
+            'model_id' => $state['model_id'] ?? null,
+            'version' => $state['version'] ?? null,
+            'mae' => $state['mae'] ?? null,
+            'total_samples' => (int) ($state['error_count'] ?? 0),
+            'total_users' => (int) ($state['user_count'] ?? 0),
+            'total_products' => (int) ($state['product_count'] ?? 0),
+            'total_ratings' => (int) ($state['ratings_count'] ?? 0),
+            'similarity_pairs' => (int) ($state['pairs'] ?? 0),
+            'triggered_by' => $state['triggered_by'] ?? null,
+            'started_at' => $state['started_at'] ?? null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    protected function state(): ?array
+    {
+        $state = Cache::get(self::STATE_KEY);
+
+        return is_array($state) && $state !== [] ? $state : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $state
+     */
+    protected function saveState(array $state): void
+    {
+        Cache::put(self::STATE_KEY, $state, 3600);
+        Cache::put(self::TRAINING_FLAG, true, 3600);
     }
 
     protected function nextVersion(): string
@@ -433,79 +832,6 @@ class LocalRecommendationEngine
     }
 
     /**
-     * Adjusted Cosine Similarity antar produk.
-     *
-     * Hanya pasangan dengan skor > 0 yang disimpan; nilai 0 dan negatif tidak
-     * dipakai Weighted Sum sehingga tidak perlu masuk database.
-     *
-     * @param  array<int, array<int, float>>  $matrix
-     * @return array<int, array<int, float>>
-     */
-    protected function computeSimilarity(array $matrix): array
-    {
-        if ($matrix === []) {
-            return [];
-        }
-
-        $means = [];
-        foreach ($matrix as $userId => $ratings) {
-            $means[$userId] = array_sum($ratings) / max(1, count($ratings));
-        }
-
-        $vectors = [];
-        foreach ($matrix as $userId => $ratings) {
-            foreach ($ratings as $productId => $rating) {
-                $vectors[$productId][$userId] = $rating - $means[$userId];
-            }
-        }
-
-        $norms = [];
-        foreach ($vectors as $productId => $vector) {
-            $sum = 0.0;
-            foreach ($vector as $value) {
-                $sum += $value * $value;
-            }
-            $norms[$productId] = sqrt($sum);
-        }
-
-        $productIds = array_keys($vectors);
-        sort($productIds);
-
-        $similarity = [];
-        $total = count($productIds);
-
-        for ($i = 0; $i < $total; $i++) {
-            $a = $productIds[$i];
-            $similarity[$a][$a] = 1.0;
-
-            for ($j = $i + 1; $j < $total; $j++) {
-                $b = $productIds[$j];
-
-                $denominator = $norms[$a] * $norms[$b];
-                if ($denominator <= 0.0) {
-                    continue;
-                }
-
-                $dot = 0.0;
-                foreach ($vectors[$a] as $userId => $value) {
-                    if (isset($vectors[$b][$userId])) {
-                        $dot += $value * $vectors[$b][$userId];
-                    }
-                }
-
-                $score = max(-1.0, min(1.0, $dot / $denominator));
-
-                if ($score > 0.0) {
-                    $similarity[$a][$b] = $score;
-                    $similarity[$b][$a] = $score;
-                }
-            }
-        }
-
-        return $similarity;
-    }
-
-    /**
      * Weighted Sum: pred(u, i) = Σ (sim(i, j) · r_uj) / Σ sim(i, j), dengan
      * hanya produk j yang sudah dinilai user dan similarity > 0.
      *
@@ -539,7 +865,8 @@ class LocalRecommendationEngine
     }
 
     /**
-     * MAE dengan holdout satu rating per pengguna (seed 42, bisa diulang).
+     * MAE dengan holdout satu rating per pengguna. Pemilihan rating memakai
+     * crc32 agar deterministik dan bisa dilanjutkan antar permintaan.
      *
      * @param  array<int, array<int, float>>  $matrix
      * @param  array<int, array<int, float>>  $similarity
@@ -551,17 +878,16 @@ class LocalRecommendationEngine
             return [null, 0];
         }
 
-        mt_srand(42);
+        $sum = 0.0;
+        $count = 0;
 
-        $errors = [];
-
-        foreach ($matrix as $ratings) {
+        foreach ($matrix as $userId => $ratings) {
             if (count($ratings) < 2) {
                 continue;
             }
 
             $productIds = array_keys($ratings);
-            $held = $productIds[mt_rand(0, count($productIds) - 1)];
+            $held = $productIds[crc32('mae:' . $userId) % count($productIds)];
             $actual = (float) $ratings[$held];
 
             if (!isset($similarity[$held])) {
@@ -577,63 +903,23 @@ class LocalRecommendationEngine
                 continue;
             }
 
-            $errors[] = abs($actual - $predicted);
+            $sum += abs($actual - $predicted);
+            $count++;
         }
 
-        if ($errors === []) {
+        if ($count === 0) {
             return [null, 0];
         }
 
-        return [array_sum($errors) / count($errors), count($errors)];
-    }
-
-    /**
-     * Simpan pasangan similarity ke tabel offline item_similarities.
-     *
-     * @param  array<int, array<int, float>>  $similarity
-     */
-    protected function storeSimilarities(int $modelId, array $similarity): int
-    {
-        $now = now();
-        $buffer = [];
-        $total = 0;
-
-        foreach ($similarity as $productId => $row) {
-            foreach ($row as $otherId => $score) {
-                if ($productId === $otherId || $score <= 0.0) {
-                    continue;
-                }
-
-                $buffer[] = [
-                    'model_id' => $modelId,
-                    'product_id' => (int) $productId,
-                    'similar_product_id' => (int) $otherId,
-                    'similarity_score' => round($score, 8),
-                    'created_at' => $now,
-                ];
-
-                if (count($buffer) >= 500) {
-                    DB::table('item_similarities')->insert($buffer);
-                    $total += count($buffer);
-                    $buffer = [];
-                }
-            }
-        }
-
-        if ($buffer !== []) {
-            DB::table('item_similarities')->insert($buffer);
-            $total += count($buffer);
-        }
-
-        return $total;
+        return [$sum / $count, $count];
     }
 
     /**
      * Tulis matriks similarity ke CSV agar bisa dilampirkan di laporan.
-     *
-     * @param  array<int, array<int, float>>  $similarity
+     * Dibaca dari tabel item_similarities, bukan dari memori, sehingga aman
+     * dijalankan di langkah terakhir training.
      */
-    protected function writeMatrixCsv(string $version, array $similarity): ?string
+    protected function writeMatrixCsv(string $version, int $modelId): ?string
     {
         try {
             $relative = 'recommendation/similarity-' . $version . '.csv';
@@ -641,21 +927,34 @@ class LocalRecommendationEngine
 
             File::ensureDirectoryExists(dirname($path));
 
-            $productIds = array_keys($similarity);
-            sort($productIds);
-
             $handle = fopen($path, 'w');
             if ($handle === false) {
                 return null;
             }
 
+            $productIds = Product::query()
+                ->where('is_active', true)
+                ->orderBy('id')
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
             fputcsv($handle, array_merge(['product_id'], $productIds));
+
+            $rows = ItemSimilarity::query()
+                ->where('model_id', $modelId)
+                ->get(['product_id', 'similar_product_id', 'similarity_score']);
+
+            $map = [];
+            foreach ($rows as $row) {
+                $map[(int) $row->product_id][(int) $row->similar_product_id] = (float) $row->similarity_score;
+            }
 
             foreach ($productIds as $productId) {
                 $line = [(string) $productId];
                 foreach ($productIds as $otherId) {
-                    $line[] = isset($similarity[$productId][$otherId])
-                        ? number_format($similarity[$productId][$otherId], 8, '.', '')
+                    $line[] = isset($map[$productId][$otherId])
+                        ? number_format($map[$productId][$otherId], 8, '.', '')
                         : '';
                 }
                 fputcsv($handle, $line);
@@ -674,7 +973,7 @@ class LocalRecommendationEngine
      | ------------------------------------------------------------------ */
 
     /**
-     * User-item matrix dari rating saat ini (dipakai training & prediksi).
+     * User-item matrix dari rating saat ini (dipakai prediksi).
      *
      * @return array<int, array<int, float>>
      */

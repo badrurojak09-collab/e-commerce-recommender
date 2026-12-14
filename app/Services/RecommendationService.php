@@ -466,6 +466,26 @@ class RecommendationService
     /**
      * Panggil endpoint status model (untuk dashboard admin).
      */
+    /**
+     * Kemajuan training lokal untuk halaman admin (null bila tidak ada).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function trainingProgress(): ?array
+    {
+        if ($this->driver() !== 'php') {
+            return null;
+        }
+
+        try {
+            return $this->localEngine->progress();
+        } catch (\Throwable $e) {
+            Log::warning('Gagal membaca kemajuan training: ' . $e->getMessage());
+
+            return null;
+        }
+    }
+
     public function engineStatus(): ?array
     {
         if ($this->driver() === 'php') {
@@ -533,10 +553,11 @@ class RecommendationService
 
             return [
                 'success' => true,
-                'finished' => true,
+                'finished' => $result['finished'],
                 'job_id' => 'php-' . $result['version'],
                 'version' => $result['version'],
                 'mae' => $result['mae'],
+                'progress' => $result['progress'] ?? 0,
             ];
         }
 

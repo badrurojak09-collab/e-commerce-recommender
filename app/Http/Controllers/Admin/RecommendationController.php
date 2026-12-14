@@ -30,6 +30,7 @@ class RecommendationController extends Controller
             'models' => RecommendationModel::latest('id')->take(8)->get(),
             'engine' => $this->service->engineStatus(),
             'evaluation' => $this->service->engineEvaluation(),
+            'training' => $this->service->trainingProgress(),
             'density' => $this->density->report(),
             'stats' => [
                 'users' => User::where('role', 'customer')->count(),
@@ -55,6 +56,10 @@ class RecommendationController extends Controller
             $mae = $result['mae'] === null ? '-' : number_format((float) $result['mae'], 6);
 
             return back()->with('success', 'Model dilatih ulang: versi ' . ($result['version'] ?? '-') . ', MAE ' . $mae . '.');
+        }
+
+        if ($this->service->driver() === 'php') {
+            return back()->with('success', 'Training sedang berjalan (' . ($result['progress'] ?? 0) . '%). Halaman ini melanjutkan otomatis — biarkan tab terbuka sampai selesai.');
         }
 
         return back()->with('success', 'Retraining dimulai (' . ($result['job_id'] ?? '-') . '). Muat ulang halaman untuk melihat status.');

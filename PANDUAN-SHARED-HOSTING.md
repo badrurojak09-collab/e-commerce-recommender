@@ -142,6 +142,13 @@ php artisan optimize:clear
 | v1.0.0 | 0.476446 | 107  | 111    | 715    | 1838                |
 ```
 
+> **Training bertahap.** Shared hosting sering memotong proses PHP pada 30–60
+> detik. Karena itu training dibagi menjadi potongan kecil: setiap permintaan
+> mengerjakan sekitar 12 detik, menyimpan kemajuannya, lalu dilanjutkan pada
+> permintaan berikutnya. Dari Terminal atau Cron (CLI) semua potongan
+> dikerjakan sekaligus, jadi lebih cepat. Ubah durasi per permintaan lewat
+> `RECOMMENDATION_TRAIN_BUDGET` di `.env` bila hosting Anda sangat ketat.
+
 ### Bila tidak ada Terminal
 
 1. **Impor data.** Di komputer lokal, buka phpMyAdmin → pilih database → tab
@@ -153,6 +160,10 @@ php artisan optimize:clear
 3. **Latih model.** Login sebagai admin → menu **Recommendation Engine** →
    klik **Retrain Model**. Bila berhasil muncul pesan
    *"Model dilatih ulang: versi v1.0.0, MAE ..."*.
+   Pada data besar, training berjalan bertahap: halaman menampilkan persentase
+   dan memperbarui dirinya sendiri setiap 3 detik. Biarkan tab terbuka sampai
+   muncul pesan selesai. Bila koneksi terputus, buka halaman admin lagi —
+   training melanjutkan dari titik terakhir, tidak mulai dari awal.
 
 ---
 
@@ -219,6 +230,8 @@ dipakai untuk memastikan versinya 8.1+).
 | "Data rating tidak mencukupi (minimum 5)" | rating kurang dari 5 | Tambah rating lewat akun konsumen |
 | Perubahan `.env` tidak berpengaruh | konfigurasi ter-cache | `php artisan optimize:clear` |
 | Error 419 saat login | sesi gagal disimpan | Pastikan `SESSION_DRIVER=file` dan `storage/framework/sessions` bisa ditulis |
+| Training berhenti di tengah | batas waktu PHP tercapai | Buka lagi halaman admin; training lanjut otomatis. Lebih cepat lewat `php artisan recommendation:train` |
+| Persentase training tidak bergerak | cache tidak bisa ditulis | Pastikan `CACHE_DRIVER=file` dan `storage/framework/cache` bisa ditulis |
 
 ---
 

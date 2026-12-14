@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\RecommendationModel;
 use App\Services\LocalRecommendationEngine;
 use Illuminate\Console\Command;
 
@@ -14,7 +15,8 @@ use Illuminate\Console\Command;
 class TrainRecommendationModel extends Command
 {
     protected $signature = 'recommendation:train
-                            {--triggered-by= : ID admin yang memicu training}';
+                            {--triggered-by= : ID admin yang memicu training}
+                            {--budget=0 : Batas detik per proses (0 = sampai selesai)}';
 
     protected $description = 'Latih model rekomendasi (Adjusted Cosine + Weighted Sum + MAE) langsung di PHP.';
 
@@ -25,8 +27,18 @@ class TrainRecommendationModel extends Command
 
         $this->info('Training model rekomendasi (PHP)...');
 
+        $budget = (float) $this->option('budget');
+        $budget = $budget > 0 ? $budget : PHP_INT_MAX;
+        $result = [];
+
         try {
-            $result = $engine->train($triggeredBy);
+            do {
+                $result = $engine->train($triggeredBy, $budget);
+
+                if (!$result['finished']) {
+                    $this->line('  ' . $result['progress'] . '% — ' . $result['phase']);
+                }
+            } while (!$result['finished']);
         } catch (\Throwable $exception) {
             $this->error('Training gagal: ' . $exception->getMessage());
 
@@ -46,8 +58,10 @@ class TrainRecommendationModel extends Command
             ]],
         );
 
-        if ($result['matrix_path']) {
-            $this->line('Matriks similarity: ' . $result['matrix_path']);
+        $matrixPath = $result['model_id'] ? RecommendationModel::find($result['model_id'])?->matrix_path : null;
+
+        if ($matrixPath) {
+            $this->line('Matriks similarity: ' . $matrixPath);
         }
 
         $this->info('Selesai. Model ' . $result['version'] . ' aktif.');

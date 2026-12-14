@@ -18,6 +18,22 @@
         </div>
     </div>
 
+    @if($training)
+        <div class="alert alert-info">
+            Training model sedang berjalan: <strong>{{ $training['progress'] }}%</strong> (tahap {{ $training['phase'] }}).
+            Halaman ini melanjutkan otomatis setiap 3 detik — biarkan tab ini terbuka sampai muncul pesan selesai.
+        </div>
+        <form id="form-lanjutkan-training" method="post" action="{{ route('admin.rekomendasi.retrain') }}">
+            @csrf
+        </form>
+        <script>
+            setTimeout(function () {
+                var form = document.getElementById('form-lanjutkan-training');
+                if (form) { form.submit(); }
+            }, 3000);
+        </script>
+    @endif
+
     <div class="grid grid-4 stat-grid">
         <div class="stat">
             <span class="stat-kicker">Jumlah user</span>
