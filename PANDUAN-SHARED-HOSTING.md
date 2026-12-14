@@ -13,6 +13,43 @@ skripsi. Folder itu **tidak perlu diunggah** ke hosting.
 
 ---
 
+## Cara cepat: satu skrip
+
+Bila Terminal cPanel tersedia, semua langkah di bawah bisa dijalankan oleh
+satu skrip. Setelah file diunggah dan database dibuat:
+
+```bash
+cd ~/e-commerce.pb4k.my.id      # sesuaikan folder proyek Anda
+sh scripts/deploy-shared-hosting.sh
+```
+
+Skrip akan menanyakan alamat situs, nama database, user, dan password. Lalu ia:
+
+1. Memeriksa PHP 8.1+ dan ekstensi yang dibutuhkan.
+2. Menulis `.env` (file lama disalin menjadi `.env.backup-...`).
+3. Membuat `APP_KEY` bila belum ada.
+4. Menguji koneksi database.
+5. Membuat tabel, dan mengisi data contoh bila dipilih.
+6. Membuat tautan `public/storage`.
+7. Melatih model rekomendasi.
+8. Mengatur izin folder dan membersihkan cache.
+
+Tanpa tanya-jawab:
+
+```bash
+sh scripts/deploy-shared-hosting.sh \
+  --url=https://e-commerce.pb4k.my.id \
+  --db-name=user_sinarjaya --db-user=user_sinar \
+  --db-pass='password' --seed --yes
+```
+
+Opsi lain: `--no-seed`, `--skip-train`, `--dry-run` (lihat langkah tanpa
+mengubah apa pun), dan `--help`. Hindari karakter `$` pada password database
+karena bisa salah dibaca file `.env`. Skrip tetap membutuhkan document root
+subdomain yang menunjuk ke folder `public/` (langkah 2).
+
+---
+
 ## 0. Yang perlu disiapkan
 
 | Kebutuhan | Keterangan |
