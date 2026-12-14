@@ -315,11 +315,25 @@ fi
 step 4 "Uji koneksi database"
 
 if [ "$DRY_RUN" -eq 0 ]; then
-    if ! "$PHP" artisan migrate:status >/dev/null 2>&1; then
-        fail "Tidak bisa terhubung ke database. Periksa nama database, user, password, dan pastikan user punya All Privileges."
+    # Uji koneksi langsung lewat PDO. 'migrate:status' tidak dipakai karena
+    # perintah itu keluar dengan kode 1 saat tabel migrations belum ada,
+    # sehingga database baru terlihat seolah gagal.
+    DB_MESSAGE=""
+    DB_OK=1
+    DB_MESSAGE=$("$PHP" -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $app->make("db")->connection()->getPdo(); echo "PDO siap";' 2>&1) || DB_OK=0
+
+    if [ "$DB_OK" -eq 0 ]; then
+        printf '     pesan dari PHP:\n'
+        printf '%s\n' "$DB_MESSAGE" \
+            | grep -i 'SQLSTATE\|Access denied\|Connection refused\|Unknown database\|could not find driver' \
+            | awk '!seen[$0]++' | head -n 2 | sed 's/^/       /' || true
+        printf '%s\n' "$DB_MESSAGE" | head -n 2 | sed 's/^/       /'
+        fail "Tidak bisa terhubung ke database $DB_NAME dengan user $DB_USER. Periksa password, dan pastikan user sudah ditambahkan ke database dengan All Privileges."
     fi
+    ok "database terjangkau"
+else
+    ok "database terjangkau (dry-run)"
 fi
-ok "database terjangkau"
 
 # ---------------------------------------------------------------------------
 # 5. Buat tabel dan data
