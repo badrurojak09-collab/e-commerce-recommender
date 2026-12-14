@@ -77,7 +77,7 @@
         <div>
             <span class="eyebrow">Status &amp; evaluasi</span>
             <h2>Model yang sedang berjalan</h2>
-            <p>Perbandingan data di web dengan respons API engine.</p>
+            <p>Data di database dan status mesin rekomendasi yang aktif.</p>
         </div>
     </div>
 
@@ -109,8 +109,8 @@
 
             <div class="panel-head mt-2">
                 <div>
-                    <h2>Status API engine</h2>
-                    <p>FastAPI recommendation engine</p>
+                    <h2>Status mesin rekomendasi</h2>
+                    <p>{{ config('services.recommendation.driver') === 'python' ? 'FastAPI engine (Python)' : 'Dihitung di Laravel (PHP)' }}</p>
                 </div>
                 @if($engine)
                     <span class="status-line">Terhubung</span>
@@ -125,7 +125,7 @@
                 <div class="summary-row"><span>MAE (evaluasi)</span><strong>{{ isset($evaluation['value']) && $evaluation['value'] !== null ? number_format((float) $evaluation['value'], 6) : '-' }}</strong></div>
                 <div class="summary-row"><span>Sample evaluasi</span><strong>{{ $evaluation['total_samples'] ?? '-' }}</strong></div>
             @else
-                <div class="alert alert-error">Engine tidak terjangkau — pastikan FastAPI recommendation engine berjalan.</div>
+                <div class="alert alert-error">Mesin rekomendasi belum siap — klik <strong>Retrain Model</strong> untuk membangun model pertama.</div>
             @endif
         </div>
 

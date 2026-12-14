@@ -46,7 +46,15 @@ class RecommendationController extends Controller
         $result = $this->service->triggerRetrain($request->user()->id);
 
         if ($result === null || ($result['success'] ?? false) !== true) {
-            return back()->with('error', 'Gagal memicu retraining. Pastikan recommendation engine berjalan.');
+            $pesan = $result['message'] ?? 'Gagal memicu retraining. Pastikan recommendation engine berjalan.';
+
+            return back()->with('error', $pesan);
+        }
+
+        if ($result['finished'] ?? false) {
+            $mae = $result['mae'] === null ? '-' : number_format((float) $result['mae'], 6);
+
+            return back()->with('success', 'Model dilatih ulang: versi ' . ($result['version'] ?? '-') . ', MAE ' . $mae . '.');
         }
 
         return back()->with('success', 'Retraining dimulai (' . ($result['job_id'] ?? '-') . '). Muat ulang halaman untuk melihat status.');

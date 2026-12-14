@@ -32,6 +32,9 @@ return [
     ],
 
     'recommendation' => [
+        // php   = mesin rekomendasi dihitung di Laravel (bawaan, tanpa Python)
+        // python = pakai engine FastAPI pada url di bawah
+        'driver' => env('RECOMMENDATION_ENGINE', 'php'),
         'url' => env('RECOMMENDATION_API_URL', 'http://127.0.0.1:8002'),
     ],
 

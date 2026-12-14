@@ -38,11 +38,17 @@ Browser ──► Laravel (Blade)  ──► MySQL (sinar_jaya)
         (training offline + predic K top-N)
 ```
 
-Laravel **tidak** menyimpan model ML. Ia memanggil engine lewat
-`RECOMMENDATION_API_URL` (bawaan `http://127.0.0.1:8002`) dan otomatis
-*fallback* ke **best seller bulan
-berjalan** (cold start, dihitung di sisi web) bila engine tidak tersedia atau
-konsumen belum punya riwayat.
+Laravel menyimpan hasil training di tabel `recommendation_models` dan
+`item_similarities`. Sumber perhitungannya dipilih lewat `RECOMMENDATION_ENGINE`:
+
+- `php` (bawaan) — Laravel menghitung Adjusted Cosine Similarity, Weighted Sum,
+dan MAE sendiri lewat `App\Services\LocalRecommendationEngine`. Tidak perlu
+Python sama sekali, cocok untuk shared hosting.
+- `python` — Laravel memanggil engine FastAPI lewat `RECOMMENDATION_API_URL`
+(bawaan `http://127.0.0.1:8002`).
+
+Bila tidak ada model aktif atau engine tidak terjangkau, aplikasi otomatis
+*fallback* ke **best seller bulan berjalan** (cold start, dihitung di sisi web).
 
 ---
 
@@ -56,6 +62,32 @@ sh ./scripts/start.sh     # jalankan MySQL + engine + web
 ```
 
 Atau lewat npm script: `npm run setup`, lalu `npm run dev`.
+
+Untuk memperbarui pemasangan yang sudah ada (termasuk folder hasil ekstrak
+zip lama) ke versi terbaru dari GitHub, jalankan:
+
+```bash
+sh ./scripts/update.sh      # Linux, macOS, atau Git Bash
+```
+
+Di Windows (Laragon), klik dua kali `update-windows.bat`. Kedua skrip menjaga
+`.env`, database, foto produk, dan `vendor/` tetap utuh.
+
+### Mesin rekomendasi tanpa Python
+
+Laravel bisa melatih dan memakai model rekomendasi sendiri. Perintahnya:
+
+```bash
+php artisan recommendation:train      # latih ulang model dari tabel ratings
+```
+
+Hasil training tampil sebagai tabel (versi, MAE, jumlah user/produk/rating, dan
+jumlah pasangan similarity). Tombol **Retrain Model** di halaman admin
+menjalankan proses yang sama. Engine Python tetap tersedia sebagai rujukan
+skripsi; isi `RECOMMENDATION_ENGINE=python` untuk memakainya.
+
+Untuk memasang aplikasi di shared hosting cPanel (tanpa Python), ikuti
+[`PANDUAN-SHARED-HOSTING.md`](PANDUAN-SHARED-HOSTING.md).
 
 `start.sh` menjalankan web pada `0.0.0.0:$PORT` (default `8001`, yaitu port yang
 diekspos lingkungan) dan engine pada loopback `127.0.0.1:8002`. Skrip juga

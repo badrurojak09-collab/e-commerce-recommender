@@ -157,22 +157,40 @@ echo "\n";
 /* -------------------------------------------------------------------------
  | 4. Mesin rekomendasi
  | ---------------------------------------------------------------------- */
-echo "4. Mesin rekomendasi (opsional)\n";
+echo "4. Mesin rekomendasi\n";
 
-$url = rtrim((string) config('services.recommendation.url'), '/');
-echo "  URL: " . ($url !== '' ? $url : '(kosong)') . "\n";
+$driver = config('services.recommendation.driver', 'php') === 'python' ? 'python' : 'php';
+echo "  Driver: {$driver}\n";
 
-$status = 'tidak terjangkau';
-if ($url !== '') {
-    try {
-        $res = Illuminate\Support\Facades\Http::timeout(3)->get($url . '/api/v1/model/status');
-        $status = $res->successful() ? 'hidup' : 'HTTP ' . $res->status();
-    } catch (\Throwable $e) {
-        $status = 'tidak terjangkau (' . class_basename($e) . ')';
+if ($driver === 'php') {
+    $model = App\Models\RecommendationModel::activeModel();
+    cek($model !== null, 'Ada model rekomendasi aktif',
+        'jalankan: php artisan recommendation:train');
+
+    if ($model !== null) {
+        $pasangan = App\Models\ItemSimilarity::where('model_id', $model->id)->count();
+        echo "  Versi: {$model->version} | MAE: " . ($model->mae ?? '-') . " | pasangan similarity: {$pasangan}\n";
+        cek($pasangan > 0, 'Similarity matrix tersimpan di item_similarities',
+            'klik Retrain Model di halaman admin, atau jalankan: php artisan recommendation:train');
     }
+
+    echo "  Catatan: tanpa model aktif, halaman tetap jalan dengan rekomendasi produk terlaris.\n\n";
+} else {
+    $url = rtrim((string) config('services.recommendation.url'), '/');
+    echo "  URL: " . ($url !== '' ? $url : '(kosong)') . "\n";
+
+    $status = 'tidak terjangkau';
+    if ($url !== '') {
+        try {
+            $res = Illuminate\Support\Facades\Http::timeout(3)->get($url . '/api/v1/model/status');
+            $status = $res->successful() ? 'hidup' : 'HTTP ' . $res->status();
+        } catch (\Throwable $e) {
+            $status = 'tidak terjangkau (' . class_basename($e) . ')';
+        }
+    }
+    echo "  Status: {$status}\n";
+    echo "  Catatan: bila mati, checkout tetap menampilkan rekomendasi lewat jalur best seller PHP.\n\n";
 }
-echo "  Status: {$status}\n";
-echo "  Catatan: bila mati, checkout tetap menampilkan rekomendasi lewat jalur best seller PHP.\n\n";
 
 /* -------------------------------------------------------------------------
  | Ringkasan

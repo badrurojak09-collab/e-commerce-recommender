@@ -25,7 +25,17 @@ class RecommendationService
     public function __construct(
         protected ColdStartService $coldStart,
         protected ContentSimilarityService $content,
+        protected LocalRecommendationEngine $localEngine,
     ) {
+    }
+
+    /**
+     * Mesin yang dipakai: "php" (bawaan, tanpa Python) atau "python"
+     * (FastAPI pada RECOMMENDATION_API_URL).
+     */
+    public function driver(): string
+    {
+        return config('services.recommendation.driver', 'php') === 'python' ? 'python' : 'php';
     }
 
     /**
@@ -311,29 +321,11 @@ class RecommendationService
      */
     protected function fetchFromEngine(User $user, ?int $sourceProductId, int $limit, bool $logResults = true): ?array
     {
-        $base = rtrim((string) config('services.recommendation.url'), '/');
+        $payload = $this->driver() === 'php'
+            ? $this->localPayload($user, $sourceProductId, $limit)
+            : $this->pythonPayload($user, $sourceProductId, $limit);
 
-        try {
-            $response = Http::timeout(4)->post($base . '/api/v1/recommendations', [
-                'user_id' => $user->id,
-                'source_product_id' => $sourceProductId,
-                'limit' => $limit,
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Recommendation engine tidak terjangkau: ' . $e->getMessage());
-
-            return null;
-        }
-
-        if (!$response->successful()) {
-            Log::warning('Recommendation engine merespons ' . $response->status());
-
-            return null;
-        }
-
-        $payload = $response->json();
-
-        if (!is_array($payload) || ($payload['success'] ?? false) !== true) {
+        if ($payload === null) {
             return null;
         }
 
@@ -378,6 +370,69 @@ class RecommendationService
     }
 
     /**
+     * Rekomendasi dari mesin PHP lokal (tanpa HTTP, tanpa Python).
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function localPayload(User $user, ?int $sourceProductId, int $limit): ?array
+    {
+        try {
+            $result = $this->localEngine->recommendations($user->id, $sourceProductId, $limit);
+        } catch (\Throwable $e) {
+            Log::warning('Mesin rekomendasi lokal gagal: ' . $e->getMessage());
+
+            return null;
+        }
+
+        if ($result === null) {
+            return null;
+        }
+
+        return [
+            'success' => true,
+            'model_version' => $result['model_version'],
+            'algorithm' => $result['algorithm'],
+            'recommendations' => $result['items'],
+        ];
+    }
+
+    /**
+     * Rekomendasi dari engine Python/FastAPI (opsional, lihat driver()).
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function pythonPayload(User $user, ?int $sourceProductId, int $limit): ?array
+    {
+        $base = rtrim((string) config('services.recommendation.url'), '/');
+
+        try {
+            $response = Http::timeout(4)->post($base . '/api/v1/recommendations', [
+                'user_id' => $user->id,
+                'source_product_id' => $sourceProductId,
+                'limit' => $limit,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Recommendation engine tidak terjangkau: ' . $e->getMessage());
+
+            return null;
+        }
+
+        if (!$response->successful()) {
+            Log::warning('Recommendation engine merespons ' . $response->status());
+
+            return null;
+        }
+
+        $payload = $response->json();
+
+        if (!is_array($payload) || ($payload['success'] ?? false) !== true) {
+            return null;
+        }
+
+        return $payload;
+    }
+
+    /**
      * Simpan hasil hybrid (bukan kandidat mentah CF) ke riwayat rekomendasi.
      *
      * predicted_rating tetap prediksi CF skala 1–5, sedangkan hybrid_score
@@ -413,6 +468,16 @@ class RecommendationService
      */
     public function engineStatus(): ?array
     {
+        if ($this->driver() === 'php') {
+            try {
+                return $this->localEngine->status() + ['driver' => 'php'];
+            } catch (\Throwable $e) {
+                Log::warning('Gagal membaca status model lokal: ' . $e->getMessage());
+
+                return null;
+            }
+        }
+
         $base = rtrim((string) config('services.recommendation.url'), '/');
 
         try {
@@ -430,6 +495,16 @@ class RecommendationService
 
     public function engineEvaluation(): ?array
     {
+        if ($this->driver() === 'php') {
+            try {
+                return $this->localEngine->evaluation();
+            } catch (\Throwable $e) {
+                Log::warning('Gagal menghitung evaluasi lokal: ' . $e->getMessage());
+
+                return null;
+            }
+        }
+
         $base = rtrim((string) config('services.recommendation.url'), '/');
 
         try {
@@ -447,6 +522,24 @@ class RecommendationService
 
     public function triggerRetrain(int $adminId): ?array
     {
+        if ($this->driver() === 'php') {
+            try {
+                $result = $this->localEngine->train($adminId);
+            } catch (\Throwable $e) {
+                Log::warning('Training model lokal gagal: ' . $e->getMessage());
+
+                return ['success' => false, 'message' => $e->getMessage()];
+            }
+
+            return [
+                'success' => true,
+                'finished' => true,
+                'job_id' => 'php-' . $result['version'],
+                'version' => $result['version'],
+                'mae' => $result['mae'],
+            ];
+        }
+
         $base = rtrim((string) config('services.recommendation.url'), '/');
 
         try {
